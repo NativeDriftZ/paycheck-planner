@@ -1,0 +1,1124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Paycheck Planner</title>
+<meta name="description" content="Track paychecks, bills and savings goals by paycheck, month or year.">
+<meta name="theme-color" content="#1f6f5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Paychecks">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: sticky nav (views + timeframe switch); Overview = summary strip, entries list beside categories/upcoming; Calendar = month grid + agenda + year strip; Goals = progress cards. */
+:root {
+  --bg: #f3f5f4;
+  --surface: #ffffff;
+  --ink: #17211e;
+  --muted: #5d6b66;
+  --line: #dde3e0;
+  --accent: #1f6f5c;
+  --accent-soft: #e1efea;
+  --income: #1f7a4d;
+  --income-soft: #e0f1e7;
+  --expense: #b24a2e;
+  --expense-soft: #f6e4dd;
+  --warn: #a86a00;
+  --warn-soft: #f8eccf;
+  --on-accent: #ffffff;
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --f-num: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111816; --surface: #18211e; --ink: #e6ece9; --muted: #95a39e; --line: #2a3632;
+  --accent: #5cc0a2; --accent-soft: #1d3530; --income: #5ccf95; --income-soft: #193326; --expense: #f08a6c; --expense-soft: #3a2420;
+  --warn: #e6b04a; --warn-soft: #3a2f18; --on-accent: #0c1311;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111816; --surface: #18211e; --ink: #e6ece9; --muted: #95a39e; --line: #2a3632;
+  --accent: #5cc0a2; --accent-soft: #1d3530; --income: #5ccf95; --income-soft: #193326; --expense: #f08a6c; --expense-soft: #3a2420;
+  --warn: #e6b04a; --warn-soft: #3a2f18; --on-accent: #0c1311;
+  color-scheme: dark }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; color-scheme: light; padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5; min-height: 100vh; }
+img { max-width: 100%; }
+.topbar { padding-top: env(safe-area-inset-top, 0px); }
+/* Settings + sign-in */
+.settings { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; }
+.signin { max-width: 420px; margin: 8vh auto 0; }
+.signin form { display: grid; gap: 10px; }
+.row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.or { text-align: center; font-size: 0.8rem; color: var(--muted); }
+.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 0.9rem; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; overflow-wrap: anywhere; }
+ol.steps { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: 0.9rem; }
+.inner { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main.inner { padding-block: 20px 56px; display: grid; gap: 20px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.35rem, 3.4vw, 1.8rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.15rem; font-weight: 700; }
+h3 { font-size: 1rem; font-weight: 700; }
+p { margin: 0; }
+.num { font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+.label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.foot { font-size: 0.8rem; color: var(--muted); }
+.pos { color: var(--income); } .neg { color: var(--expense); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Nav */
+.topbar { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+.topbar .inner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding-block: 12px; }
+.brand { display: grid; margin-right: auto; }
+.brand .foot { line-height: 1.3; }
+.tabs { display: flex; gap: 4px; }
+.tabs a { text-decoration: none; color: var(--muted); font-weight: 600; font-size: 0.92rem; padding: 8px 12px; border-radius: 8px; }
+.tabs a[aria-current="page"] { color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; }
+.seg button { font: 600 0.85rem var(--f-body); border: 0; background: transparent; color: var(--muted); padding: 7px 12px; border-radius: 7px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+
+/* Shared */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 16px; min-width: 0; align-content: start; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 12px; flex-wrap: wrap; }
+.btn { font: 600 0.9rem var(--f-body); border-radius: 8px; padding: 9px 16px; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn.small { padding: 5px 10px; font-size: 0.8rem; }
+.icon-btn { border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 6px 8px; border-radius: 6px; font: 600 0.8rem var(--f-body); }
+.icon-btn:hover { color: var(--ink); background: var(--line); }
+.icon-btn.del:hover, .icon-btn.confirm { color: var(--expense); }
+input, select { font: 500 16px var(--f-body); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; width: 100%; min-width: 0; }
+@media (min-width: 621px) { input, select { font-size: 0.92rem; } }
+.field { display: grid; gap: 4px; min-width: 0; }
+.field label, .field .flabel { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+.notice { font-size: 0.88rem; padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.notice.warn { background: var(--warn-soft); }
+.msg { font-size: 0.85rem; color: var(--expense); }
+.empty { text-align: center; color: var(--muted); padding: 24px 8px; }
+.tag { font-size: 0.66rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--warn); margin-left: 6px; }
+
+/* Summary */
+.summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.stat { padding: 16px 20px; display: grid; gap: 2px; border-left: 1px solid var(--line); min-width: 0; }
+.stat:first-child { border-left: 0; }
+.stat .val { font-family: var(--f-num); font-variant-numeric: tabular-nums; font-size: clamp(1.15rem, 2.6vw, 1.6rem); font-weight: 600; overflow-wrap: anywhere; }
+.stat .sub { font-size: 0.8rem; color: var(--muted); }
+.split { height: 12px; border-radius: 6px; overflow: hidden; display: flex; background: var(--line); }
+.split span { display: block; height: 100%; transition: width .3s ease; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.84rem; color: var(--muted); margin-top: 8px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; flex: none; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.stack { display: grid; gap: 20px; min-width: 0; }
+
+/* Entry form */
+.entry-form { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.entry-form .c2 { grid-column: span 2; }
+.entry-form .c3 { grid-column: span 3; }
+.type-toggle { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.type-toggle button { flex: 1; font: 600 0.85rem var(--f-body); padding: 10px 6px; border: 0; background: var(--bg); color: var(--muted); cursor: pointer; }
+.type-toggle button[data-t="income"][aria-pressed="true"] { background: var(--income); color: var(--on-accent); }
+.type-toggle button[data-t="expense"][aria-pressed="true"] { background: var(--expense); color: var(--on-accent); }
+.form-actions { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+.form-actions .msg { margin-right: auto; }
+
+/* Entries list */
+.list { display: grid; }
+.row .num { white-space: nowrap; }
+.list-head, .row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.1fr) minmax(max-content, 1fr) minmax(max-content, 1fr) 52px auto; gap: 10px; align-items: center; padding: 9px 4px; border-bottom: 1px solid var(--line); }
+.list-head { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 600; padding-block: 6px; }
+.r { text-align: right; }
+.group { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; font-size: 0.82rem; background: var(--bg); padding: 7px 8px; border-radius: 6px; margin-top: 10px; }
+.group:first-child { margin-top: 0; }
+.row:hover { background: var(--accent-soft); }
+.row .name { font-weight: 600; overflow-wrap: anywhere; }
+.row .sub { font-size: 0.8rem; color: var(--muted); }
+.row .freq { font-size: 0.85rem; color: var(--muted); }
+.row-actions { display: flex; gap: 2px; justify-content: flex-end; }
+.m-label { display: none; }
+
+/* Categories + upcoming */
+.cats { display: grid; gap: 12px; }
+.cat-row { display: grid; gap: 4px; }
+.cat-top { display: flex; justify-content: space-between; gap: 8px; font-size: 0.9rem; }
+.cat-top b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.bar span { display: block; height: 100%; border-radius: 4px; transition: width .3s ease; }
+.cat-pct { font-size: 0.78rem; color: var(--muted); }
+.upcoming { display: grid; gap: 2px; }
+.up { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.up:last-child { border-bottom: 0; }
+.datechip { display: grid; justify-items: center; line-height: 1.1; padding: 4px 0; border-radius: 8px; background: var(--bg); }
+.datechip b { font-family: var(--f-num); font-size: 1rem; }
+.datechip span { font-size: 0.66rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.up .who { font-weight: 600; overflow-wrap: anywhere; }
+.up .when { font-size: 0.78rem; color: var(--muted); }
+.paid-done { text-decoration: line-through; color: var(--muted); }
+
+/* Calendar */
+.cal-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cal-head h2 { min-width: 9.5em; }
+.cal-nav { display: flex; gap: 6px; }
+.cal-totals { display: flex; gap: 6px 18px; flex-wrap: wrap; margin-left: auto; font-size: 0.88rem; }
+.cal-totals span b { font-family: var(--f-num); font-weight: 600; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.cal .dow { font-size: 0.7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 6px 8px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--bg); }
+.day { min-height: 104px; padding: 6px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 3px; min-width: 0; background: var(--surface); cursor: pointer; text-align: left; font: inherit; color: inherit; border-top: 0; border-left: 0; }
+.day.out { background: var(--bg); cursor: default; }
+.day .dn { font-family: var(--f-num); font-size: 0.8rem; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+.day.today .dn b { background: var(--accent); color: var(--on-accent); border-radius: 999px; padding: 0 6px; }
+.day.sel { box-shadow: inset 0 0 0 2px var(--accent); }
+.chip { font-size: 0.72rem; line-height: 1.25; padding: 2px 5px; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip.in { background: var(--income-soft); color: var(--income); font-weight: 600; }
+.chip.out { background: var(--expense-soft); color: var(--expense); }
+.chip.done { opacity: .55; text-decoration: line-through; }
+.chip .amt { font-family: var(--f-num); }
+.more { font-size: 0.7rem; color: var(--muted); }
+.dots { display: none; gap: 3px; flex-wrap: wrap; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; display: block; }
+.agenda { display: grid; gap: 14px; }
+.ag-day { display: grid; gap: 4px; scroll-margin-top: 120px; }
+.ag-day.sel .ag-date { color: var(--accent); }
+.ag-date { font-weight: 700; font-size: 0.85rem; }
+.ag-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 8px; background: var(--bg); }
+.ag-item .who { font-weight: 600; overflow-wrap: anywhere; }
+.ag-item .sub { font-size: 0.78rem; color: var(--muted); }
+.check { width: 22px; height: 22px; accent-color: var(--accent); padding: 0; }
+.ag-item .spacer { width: 22px; }
+.year { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ym { border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px; display: grid; gap: 2px; text-align: center; background: var(--surface); cursor: pointer; font: inherit; color: inherit; min-width: 0; }
+.ym.cur { box-shadow: inset 0 0 0 2px var(--accent); }
+.ym .mn { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.ym .nv { font-family: var(--f-num); font-size: 0.74rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ym .flag { font-size: 0.62rem; font-weight: 700; color: var(--warn); text-transform: uppercase; letter-spacing: .04em; min-height: 1.2em; }
+
+/* Goals */
+.goal-summary { display: grid; gap: 10px; }
+.goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.goal { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.goal-top { display: flex; justify-content: space-between; gap: 8px; align-items: start; }
+.goal-top h3 { overflow-wrap: anywhere; }
+.goal .big { font-family: var(--f-num); font-size: 1.25rem; font-weight: 600; }
+.goal .bar { height: 10px; }
+.goal .bar span { background: var(--accent); }
+.goal-need { font-size: 0.86rem; }
+.goal-need b { font-family: var(--f-num); font-weight: 600; }
+.addmoney { display: flex; gap: 6px; }
+.addmoney input { flex: 1; }
+.goal-form { display: grid; grid-template-columns: 2fr 1fr 1fr 1.2fr auto; gap: 10px; align-items: end; }
+
+/* Phone */
+@media (max-width: 880px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .entry-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .entry-form .c2, .entry-form .c3 { grid-column: span 1; }
+  .entry-form .wide { grid-column: 1 / -1; }
+  .goal-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .goal-form .wide, .goal-form .btn { grid-column: 1 / -1; }
+}
+@media (max-width: 620px) {
+  .topbar .inner { gap: 8px; padding-block: 10px; }
+  .brand .foot { display: none; }
+  .tabs { order: 3; width: 100%; }
+  .tabs a { flex: 1; text-align: center; padding: 8px 4px; }
+  .seg { margin-left: auto; }
+  .seg button { padding: 6px 8px; font-size: 0.8rem; }
+  main.inner { padding-block: 14px 40px; gap: 16px; }
+  .panel { padding: 14px; }
+  .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat { padding: 12px 14px; }
+  .stat:nth-child(3) { border-left: 0; }
+  .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .list-head { display: none; }
+  .row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n p" "f a" "x x"; gap: 2px 10px; padding: 10px 4px; }
+  .row .c-name { grid-area: n; } .row .c-per { grid-area: p; } .row .c-freq { grid-area: f; } .row .c-amt { grid-area: a; font-size: 0.8rem; color: var(--muted); }
+  .row .c-pct { display: none; } .row .row-actions { grid-area: x; justify-content: flex-start; margin-left: -8px; }
+  .m-label { display: inline; }
+  .cal-head h2 { min-width: 0; }
+  .cal-totals { margin-left: 0; width: 100%; }
+  .day { min-height: 54px; padding: 4px; }
+  .day .chip, .day .more { display: none; }
+  .dots { display: flex; }
+  .cal .dow { padding: 4px; text-align: center; font-size: 0.64rem; }
+  .goal-form { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="inner">
+    <div class="brand">
+      <h1>Paycheck Planner</h1>
+      <span class="foot" id="sync-state">Loading…</span>
+    </div>
+    <nav class="tabs" aria-label="Views">
+      <a href="#overview" data-view="overview" aria-current="page">Overview</a>
+      <a href="#calendar" data-view="calendar">Calendar</a>
+      <a href="#goals" data-view="goals">Goals</a>
+      <a href="#settings" data-view="settings">Settings</a>
+    </nav>
+    <div class="seg" role="group" aria-label="Time frame" id="period-seg">
+      <button type="button" data-period="biweekly" aria-pressed="false">Bi-weekly</button>
+      <button type="button" data-period="monthly" aria-pressed="true">Monthly</button>
+      <button type="button" data-period="yearly" aria-pressed="false">Yearly</button>
+    </div>
+  </div>
+</header>
+
+<main class="inner">
+  <div id="notices" style="display:grid;gap:10px"></div>
+
+  <!-- OVERVIEW -->
+  <section id="view-overview" style="display:grid;gap:20px">
+    <section class="summary" aria-label="Totals">
+      <div class="stat"><span class="label">Income</span><span class="val pos" id="s-income">$0</span><span class="sub" data-word>per month</span></div>
+      <div class="stat"><span class="label">Bills</span><span class="val neg" id="s-expense">$0</span><span class="sub" data-word>per month</span></div>
+      <div class="stat"><span class="label">Left over</span><span class="val" id="s-net">$0</span><span class="sub" id="s-net-sub">per month</span></div>
+      <div class="stat"><span class="label">Kept of income</span><span class="val" id="s-rate">—</span><span class="sub" id="s-rate-sub">after bills</span></div>
+    </section>
+    <section aria-label="Where income goes">
+      <div class="split"><span id="split-exp" style="background:var(--expense);width:0"></span><span id="split-goal" style="background:var(--warn);width:0"></span><span id="split-net" style="background:var(--income);width:0"></span></div>
+      <div class="legend" id="split-legend"></div>
+    </section>
+
+    <div class="grid">
+      <section class="panel" aria-labelledby="entries-h">
+        <div class="panel-head"><h2 id="entries-h">Paychecks &amp; bills</h2><span class="foot">Amounts in the <span data-word-th>Per month</span> column follow the switch above</span></div>
+        <form id="entry-form" class="entry-form" autocomplete="off" novalidate>
+          <div class="field c3 wide"><label for="f-name">Name</label><input id="f-name" maxlength="60" placeholder="Paycheck, Rent, Phone…"></div>
+          <div class="field c3 wide"><span class="flabel" id="f-type-l">Type</span>
+            <div class="type-toggle" id="f-type" role="group" aria-labelledby="f-type-l">
+              <button type="button" data-t="income" aria-pressed="false">Income</button>
+              <button type="button" data-t="expense" aria-pressed="true">Bill</button>
+            </div></div>
+          <div class="field c2"><label for="f-amount">Amount ($)</label><input id="f-amount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div>
+          <div class="field c2"><label for="f-freq">How often</label>
+            <select id="f-freq">
+              <option value="weekly">Weekly</option>
+              <option value="biweekly">Every 2 weeks</option>
+              <option value="semimonthly">Twice a month</option>
+              <option value="monthly" selected>Monthly</option>
+              <option value="quarterly">Every 3 months</option>
+              <option value="semiannual">Every 6 months</option>
+              <option value="yearly">Yearly</option>
+            </select></div>
+          <div class="field c2"><label for="f-start" id="f-start-l">Next due date</label><input id="f-start" type="date"></div>
+          <div class="field c3 wide"><label for="f-cat">Category</label><input id="f-cat" list="cat-list" maxlength="30" placeholder="Housing"><datalist id="cat-list"></datalist></div>
+          <div class="form-actions c3 wide">
+            <span class="msg" id="form-msg" role="status"></span>
+            <button type="button" class="btn ghost" id="cancel-edit" hidden>Cancel</button>
+            <button type="submit" class="btn" id="submit-btn">Add entry</button>
+          </div>
+        </form>
+        <div class="list" id="rows"><p class="empty">Loading your entries…</p></div>
+      </section>
+
+      <div class="stack">
+        <section class="panel" aria-labelledby="up-h">
+          <div class="panel-head"><h2 id="up-h">Next 14 days</h2><a class="foot" href="#calendar">Open calendar</a></div>
+          <div class="upcoming" id="upcoming"></div>
+        </section>
+        <section class="panel" aria-labelledby="cats-h">
+          <div class="panel-head"><h2 id="cats-h">Bills by category</h2><span class="foot" data-word>per month</span></div>
+          <div class="cats" id="cats"></div>
+          <p class="foot">Averages use a 52-week year: weekly × 52, every 2 weeks × 26, twice a month × 24, monthly × 12, every 3 months × 4, every 6 months × 2.</p>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- CALENDAR -->
+  <section id="view-calendar" style="display:grid;gap:20px" hidden>
+    <section class="panel" aria-labelledby="cal-title">
+      <div class="cal-head">
+        <h2 id="cal-title">Month</h2>
+        <div class="cal-nav">
+          <button type="button" class="btn ghost small" id="cal-prev" aria-label="Previous month">‹ Prev</button>
+          <button type="button" class="btn ghost small" id="cal-today">Today</button>
+          <button type="button" class="btn ghost small" id="cal-next" aria-label="Next month">Next ›</button>
+        </div>
+        <div class="cal-totals" id="cal-totals"></div>
+      </div>
+      <div class="cal" id="cal-grid"></div>
+      <p class="foot">Totals here use the actual dates in this month, so they differ from the monthly averages on the Overview. Tap a day to jump to it below.</p>
+    </section>
+    <div class="grid">
+      <section class="panel" aria-labelledby="ag-h">
+        <div class="panel-head"><h2 id="ag-h">Due this month</h2><span class="foot">Check off bills as you pay them</span></div>
+        <div class="agenda" id="agenda"></div>
+      </section>
+      <div class="stack">
+        <section class="panel" aria-labelledby="yr-h">
+          <div class="panel-head"><h2 id="yr-h">Year at a glance</h2><span class="foot">Left over per month</span></div>
+          <div class="year" id="year"></div>
+          <p class="foot" id="year-note"></p>
+        </section>
+        <section class="panel" aria-labelledby="nod-h" id="nodate-panel" hidden>
+          <div class="panel-head"><h2 id="nod-h">Missing a date</h2></div>
+          <p class="foot">These entries have no due date, so they can't be placed on the calendar. Edit them on the Overview to add one.</p>
+          <div class="upcoming" id="nodate"></div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- GOALS -->
+  <section id="view-goals" style="display:grid;gap:20px" hidden>
+    <section class="panel goal-summary" aria-labelledby="gs-h">
+      <div class="panel-head"><h2 id="gs-h">Savings goals</h2><span class="foot" data-word>per month</span></div>
+      <p id="goal-headline"></p>
+      <div class="split"><span id="gsplit-need" style="background:var(--warn);width:0"></span><span id="gsplit-free" style="background:var(--income);width:0"></span></div>
+      <div class="legend" id="gsplit-legend"></div>
+    </section>
+    <div class="goals" id="goals"></div>
+    <section class="panel" aria-labelledby="ng-h">
+      <h2 id="ng-h">Add a goal</h2>
+      <form id="goal-form" class="goal-form" autocomplete="off" novalidate>
+        <div class="field wide"><label for="g-name">Goal</label><input id="g-name" maxlength="50" placeholder="Emergency fund, Vacation…"></div>
+        <div class="field"><label for="g-target">Target ($)</label><input id="g-target" type="number" inputmode="decimal" min="0" step="0.01" placeholder="5000"></div>
+        <div class="field"><label for="g-saved">Saved so far ($)</label><input id="g-saved" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></div>
+        <div class="field"><label for="g-by">Reach it by (optional)</label><input id="g-by" type="date"></div>
+        <button type="submit" class="btn" id="g-submit">Add goal</button>
+        <span class="msg wide" id="g-msg" role="status" style="grid-column:1/-1"></span>
+      </form>
+    </section>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="view-settings" class="settings" hidden>
+    <section class="panel" aria-labelledby="sync-h">
+      <h2 id="sync-h">Sync</h2>
+      <dl class="kv" id="sync-info"></dl>
+      <div class="row-btns" id="sync-btns"></div>
+      <p class="foot" id="sync-help"></p>
+    </section>
+    <section class="panel" aria-labelledby="bk-h">
+      <h2 id="bk-h">Backup</h2>
+      <p class="foot">Save everything to a file, or load a backup. Loading adds the backup's entries to what's here and replaces any with the same ID.</p>
+      <div class="row-btns">
+        <button type="button" class="btn" id="export-btn">Download backup</button>
+        <button type="button" class="btn ghost" id="import-btn">Load backup…</button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+      </div>
+      <span class="msg" id="bk-msg" role="status"></span>
+    </section>
+    <section class="panel" aria-labelledby="inst-h">
+      <h2 id="inst-h">Install</h2>
+      <p id="inst-state" class="foot"></p>
+      <div class="row-btns"><button type="button" class="btn" id="install-btn" hidden>Install Paycheck Planner</button></div>
+      <ol class="steps">
+        <li><b>Windows / Mac (Chrome or Edge):</b> click the install icon at the right end of the address bar, or ⋮ menu → Cast, save and share → Install page as app.</li>
+        <li><b>iPhone:</b> open in Safari, tap Share → Add to Home Screen.</li>
+        <li><b>Android:</b> open in Chrome, tap ⋮ → Add to Home screen → Install.</li>
+      </ol>
+    </section>
+  </section>
+
+  <!-- SIGN IN -->
+  <section id="view-signin" hidden>
+    <div class="panel signin">
+      <h2>Sign in to sync</h2>
+      <p class="foot">Your paychecks, bills and goals are stored in your own database and show up on every device you sign in on.</p>
+      <button type="button" class="btn" id="google-btn">Continue with Google</button>
+      <p class="or">or use email</p>
+      <form id="email-form" novalidate>
+        <div class="field"><label for="si-email">Email</label><input id="si-email" type="email" autocomplete="username"></div>
+        <div class="field"><label for="si-pass">Password (6+ characters)</label><input id="si-pass" type="password" autocomplete="current-password"></div>
+        <div class="row-btns">
+          <button type="submit" class="btn" id="si-in">Sign in</button>
+          <button type="button" class="btn ghost" id="si-up">Create account</button>
+        </div>
+        <span class="msg" id="si-msg" role="status"></span>
+      </form>
+      <button type="button" class="btn ghost small" id="use-local">Use without syncing on this device</button>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(() => {
+  // ---------- Constants ----------
+  const PER_YEAR = { weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12, quarterly: 4, semiannual: 2, yearly: 1 };
+  const FREQ_LABEL = { weekly: "Weekly", biweekly: "Every 2 weeks", semimonthly: "Twice a month", monthly: "Monthly", quarterly: "Every 3 months", semiannual: "Every 6 months", yearly: "Yearly" };
+  const MONTH_STEP = { monthly: 1, quarterly: 3, semiannual: 6, yearly: 12 };
+  const PERIOD_DIV = { biweekly: 26, monthly: 12, yearly: 1 };
+  const PERIOD_WORD = { biweekly: "per 2 weeks", monthly: "per month", yearly: "per year" };
+  const PERIOD_TH = { biweekly: "Per 2 weeks", monthly: "Per month", yearly: "Per year" };
+  const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  const VIEWS = ["overview", "calendar", "goals", "settings"];
+
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n, cents) => (n < 0 ? "−" : "") + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
+  const money = (n) => fmt(n, Math.abs(n) < 10000);
+  const pad = (n) => String(n).padStart(2, "0");
+
+  // ---------- Date helpers (local calendar dates as y/m/d, m 0-based) ----------
+  const dayNum = (y, m, d) => Math.round(Date.UTC(y, m, d) / 864e5);
+  const fromDayNum = (n) => { const t = new Date(n * 864e5); return [t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()]; };
+  const daysIn = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const parseDate = (s) => { if (typeof s !== "string") return null; const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); return m ? [+m[1], +m[2] - 1, +m[3]] : null; };
+  let TODAY, TODAY_N;
+  function refreshToday() { const n = new Date(); TODAY = [n.getFullYear(), n.getMonth(), n.getDate()]; const was = TODAY_N; TODAY_N = dayNum(...TODAY); return was !== undefined && was !== TODAY_N; }
+  refreshToday();
+
+  /** Days of month (y, m) on which an entry falls due, ascending. */
+  function occurrences(it, y, m) {
+    const s = parseDate(it.start); if (!s) return [];
+    const [sy, sm, sd] = s;
+    const start = dayNum(sy, sm, sd);
+    const n = daysIn(y, m);
+    const first = dayNum(y, m, 1), last = dayNum(y, m, n);
+    if (last < start) return [];
+    let days = [];
+    if (it.freq === "weekly" || it.freq === "biweekly") {
+      const step = it.freq === "weekly" ? 7 : 14;
+      let k = Math.max(0, Math.ceil((first - start) / step));
+      for (let t = start + k * step; t <= last; t += step) days.push(t - first + 1);
+    } else if (it.freq === "semimonthly") {
+      // 15th / 28th+ start = the common "15th and last day" schedule
+      if (sd === 15 || sd >= 28) days = [15, n];
+      else days = [...new Set([Math.min(sd, n), sd < 15 ? sd + 15 : sd - 15])].sort((x, z) => x - z);
+    } else {
+      const step = MONTH_STEP[it.freq] || 1;
+      const diff = (y * 12 + m) - (sy * 12 + sm);
+      if (diff >= 0 && diff % step === 0) days = [Math.min(sd, n)];
+    }
+    return days.filter(d => dayNum(y, m, d) >= start);
+  }
+  /** All occurrences in month as [{day, it}] sorted. */
+  function monthEvents(y, m) {
+    const out = [];
+    for (const it of items) for (const d of occurrences(it, y, m)) out.push({ day: d, it });
+    out.sort((a, b) => a.day - b.day || (a.it.type === "income" ? -1 : 1) - (b.it.type === "income" ? -1 : 1) || b.it.amount - a.it.amount);
+    return out;
+  }
+  const paidKey = (it, y, m, d) => `${it.id}@${y}-${pad(m + 1)}-${pad(d)}`;
+  const paidDocId = (y, m) => `${y}-${pad(m + 1)}`;
+  const isPaid = (it, y, m, d) => !!(paid[paidDocId(y, m)] || {})[paidKey(it, y, m, d)];
+
+  // ---------- State ----------
+  let items = [];   // {id, name, type, amount, freq, category, start, example?}
+  let goals = [];   // {id, name, target, saved, by}
+  let paid = {};    // { "YYYY-MM": { key: true } }
+  let period = "monthly";
+  let view = "overview";
+  let calY = TODAY[0], calM = TODAY[1], selDay = null;
+  let editingId = null, formType = "expense", pendingDelete = null, pendingGoalDelete = null;
+  let store = null; // db or null (local mode)
+  let readOnly = false;
+  let mode = "local"; // local | cloud | signin | loading
+  let auth = null, currentUser = null, syncConfigured = false;
+
+  try { const p = localStorage.getItem("pp-period"); if (PERIOD_DIV[p]) period = p; } catch (e) {}
+
+  const yearly = (it) => (Number(it.amount) || 0) * (PER_YEAR[it.freq] || 12);
+  const div = () => PERIOD_DIV[period];
+
+  function el(tag, attrs = {}, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === "class") n.className = v; else if (k === "text") n.textContent = v; else n.setAttribute(k, v === true ? "" : v);
+    }
+    for (const k of kids) if (k != null && k !== false) n.append(k);
+    return n;
+  }
+  const on = (node, ev, fn) => { node.addEventListener(ev, fn); return node; };
+
+  function totals() {
+    const inc = items.filter(i => i.type === "income"), exp = items.filter(i => i.type === "expense");
+    const incY = inc.reduce((s, i) => s + yearly(i), 0), expY = exp.reduce((s, i) => s + yearly(i), 0);
+    return { inc, exp, incY, expY, netY: incY - expY };
+  }
+  function goalNeed(g) {
+    const left = Math.max(0, (Number(g.target) || 0) - (Number(g.saved) || 0));
+    const by = parseDate(g.by);
+    if (!by || left === 0) return { left, perYear: null, months: null };
+    const daysLeft = dayNum(...by) - TODAY_N;
+    if (daysLeft < 0) return { left, months: 0, perYear: null, overdue: true };
+    const months = Math.max(daysLeft / 30.4375, 0.5);
+    return { left, months, perYear: left / months * 12, overdue: daysLeft < 0 };
+  }
+
+  // ---------- Render: shared ----------
+  function renderChrome() {
+    document.querySelectorAll("#period-seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.period === period)));
+    document.querySelectorAll("[data-word]").forEach(n => n.textContent = PERIOD_WORD[period]);
+    document.querySelectorAll("[data-word-th]").forEach(n => n.textContent = PERIOD_TH[period]);
+    document.querySelectorAll(".tabs a").forEach(a => { if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    const gate = mode === "signin";
+    VIEWS.forEach(v => $("view-" + v).hidden = gate || v !== view);
+    $("view-signin").hidden = !gate;
+    document.querySelector(".tabs").hidden = gate;
+    $("period-seg").hidden = gate || view === "calendar" || view === "settings";
+
+    const nt = $("notices"); nt.replaceChildren();
+    const examples = items.filter(i => i.example).length + goals.filter(g => g.example).length;
+    if (examples && !readOnly) {
+      nt.append(el("div", { class: "notice warn" },
+        el("span", { text: `${examples} sample entr${examples === 1 ? "y is" : "ies are"} filled in so you can see how this works. Edit them into your own numbers, or remove them and start fresh.` }),
+        on(el("button", { type: "button", class: "btn small ghost", text: "Remove samples" }), "click", removeExamples)));
+    }
+    if (readOnly) nt.append(el("div", { class: "notice warn" }, el("span", { text: "Only the owner of this page can see and change its entries." })));
+  }
+
+  // ---------- Render: overview ----------
+  function renderOverview() {
+    const { inc, exp, incY, expY, netY } = totals();
+    const d = div();
+    const incP = incY / d, expP = expY / d, netP = netY / d;
+    $("s-income").textContent = money(incP);
+    $("s-expense").textContent = money(expP);
+    $("s-net").textContent = money(netP);
+    $("s-net").className = "val " + (netP >= 0 ? "pos" : "neg");
+    $("s-net-sub").textContent = PERIOD_WORD[period] + (period === "yearly" && incY ? ` · ${money(netY / 12)}/mo avg` : "");
+    const rate = incY > 0 ? netY / incY * 100 : null;
+    $("s-rate").textContent = rate == null ? "—" : Math.round(rate) + "%";
+    $("s-rate").className = "val " + (rate == null ? "" : rate >= 0 ? "pos" : "neg");
+    $("s-rate-sub").textContent = rate == null ? "add income to see this" : rate >= 20 ? "after bills · healthy" : rate >= 0 ? "after bills" : "bills exceed income";
+
+    // split: bills | goals need | free
+    const goalY = goals.reduce((s, g) => s + (goalNeed(g).perYear || 0), 0);
+    const base = Math.max(incY, expY, 1);
+    const eP = expY / base * 100;
+    const gP = incY > 0 ? Math.min(Math.max(0, netY), goalY) / base * 100 : 0;
+    const fP = incY > 0 ? Math.max(0, netY - goalY) / base * 100 : 0;
+    $("split-exp").style.width = eP + "%"; $("split-goal").style.width = gP + "%"; $("split-net").style.width = fP + "%";
+    const lg = $("split-legend"); lg.replaceChildren();
+    const pctOf = (v) => incY > 0 ? Math.round(v / incY * 100) + "%" : "";
+    lg.append(el("span", {}, el("span", { class: "dot", style: "background:var(--expense)" }), `Bills ${pctOf(expY)}`));
+    if (goalY > 0) lg.append(el("span", {}, el("span", { class: "dot", style: "background:var(--warn)" }), `Goals ${money(goalY / d)} ${PERIOD_WORD[period]}`));
+    lg.append(el("span", {}, el("span", { class: "dot", style: "background:var(--income)" }), `Free to spend ${money(Math.max(0, netY - goalY) / d)} ${PERIOD_WORD[period]}`));
+
+    // third-paycheck notice
+    const bw = inc.filter(i => i.freq === "biweekly");
+    if (bw.length) {
+      const per = Math.max(...bw.map(i => Number(i.amount) || 0));
+      const extraMonths = [];
+      for (let k = 0; k < 12; k++) {
+        const y = TODAY[0] + Math.floor((TODAY[1] + k) / 12), m = (TODAY[1] + k) % 12;
+        if (bw.some(i => occurrences(i, y, m).length >= 3)) extraMonths.push(MONTHS[m].slice(0, 3) + (y !== TODAY[0] ? " " + y : ""));
+      }
+      const when = extraMonths.length ? ` Next up: ${extraMonths.slice(0, 2).join(" and ")}.` : bw.some(i => !i.start) ? " Add a pay date to see which months." : "";
+      $("notices").append(el("div", { class: "notice" }, el("span", { text: `Getting paid every 2 weeks means 26 checks a year (27 in some years), so at least two months a year bring a third paycheck${bw.length === 1 ? ` (about ${money(per)} extra)` : ""}.${when}` })));
+    }
+
+    // list
+    const box = $("rows"); box.replaceChildren();
+    if (!items.length) { box.append(el("p", { class: "empty", text: "No entries yet. Add your first paycheck above, then your bills." })); }
+    else box.append(el("div", { class: "list-head", "aria-hidden": "true" },
+      el("span", { text: "Item" }), el("span", { text: "Schedule" }), el("span", { class: "r", text: "Amount" }),
+      el("span", { class: "r", text: PERIOD_TH[period] }), el("span", { class: "r", text: "% inc." }), el("span")));
+    const group = (label, list, cls, totalY) => {
+      if (!list.length) return;
+      box.append(el("div", { class: "group" }, el("span", { text: label }), el("span", { class: "num " + cls, text: `${money(totalY / d)} ${PERIOD_WORD[period]}` })));
+      [...list].sort((a, b) => yearly(b) - yearly(a)).forEach(it => {
+        const s = parseDate(it.start);
+        const next = nextDue(it);
+        const when = next ? `next ${fmtShort(next)}` : s ? "" : "no date set";
+        box.append(el("div", { class: "row" },
+          el("div", { class: "c-name" }, el("div", { class: "name" }, it.name, it.example ? el("span", { class: "tag", text: "sample" }) : null),
+            el("div", { class: "sub", text: [it.category, when].filter(Boolean).join(" · ") })),
+          el("div", { class: "c-freq freq", text: FREQ_LABEL[it.freq] || it.freq }),
+          el("div", { class: "c-amt r num" }, el("span", { class: "m-label", text: "" }), fmt(Number(it.amount), true)),
+          el("div", { class: "c-per r num " + cls }, money(yearly(it) / d), el("span", { class: "m-label foot", text: " " + PERIOD_WORD[period].replace("per ", "/") })),
+          el("div", { class: "c-pct r num foot", text: incY > 0 ? (yearly(it) / incY * 100).toFixed(1) + "%" : "" }),
+          readOnly ? el("span") : el("div", { class: "row-actions" },
+            on(el("button", { type: "button", class: "icon-btn", text: "Edit", "aria-label": "Edit " + it.name }), "click", () => startEdit(it.id)),
+            on(el("button", { type: "button", class: "icon-btn del" + (pendingDelete === it.id ? " confirm" : ""), text: pendingDelete === it.id ? "Tap to confirm" : "Delete", "aria-label": "Delete " + it.name }), "click", () => askDelete(it.id)))));
+      });
+    };
+    group("Income", inc, "pos", incY);
+    group("Bills & expenses", exp, "neg", expY);
+
+    // upcoming 14 days
+    const up = $("upcoming"); up.replaceChildren();
+    const evs = [];
+    const months = new Set();
+    for (let t = TODAY_N; t < TODAY_N + 14; t++) { const [y, m] = fromDayNum(t); months.add(y + "-" + m); }
+    for (const key of months) {
+      const [y, m] = key.split("-").map(Number);
+      for (const e of monthEvents(y, m)) { const t = dayNum(y, m, e.day); if (t >= TODAY_N && t < TODAY_N + 14) evs.push({ ...e, y, m, t }); }
+    }
+    evs.sort((a, b) => a.t - b.t);
+    if (!evs.length) up.append(el("p", { class: "foot", text: items.some(i => i.start) ? "Nothing due in the next two weeks." : "Add due dates to your entries to see what's coming up." }));
+    evs.forEach(e => {
+      const done = e.it.type === "expense" && isPaid(e.it, e.y, e.m, e.day);
+      const dd = e.t - TODAY_N;
+      up.append(el("div", { class: "up" },
+        el("div", { class: "datechip" }, el("span", { text: MONTHS[e.m].slice(0, 3) }), el("b", { text: String(e.day) })),
+        el("div", {}, el("div", { class: "who" + (done ? " paid-done" : ""), text: e.it.name }),
+          el("div", { class: "when", text: (dd === 0 ? "Today" : dd === 1 ? "Tomorrow" : `In ${dd} days`) + (done ? " · paid" : "") })),
+        el("div", { class: "num " + (e.it.type === "income" ? "pos" : "neg"), text: (e.it.type === "income" ? "+" : "−") + fmt(Number(e.it.amount), true) })));
+    });
+
+    // categories
+    const byCat = {};
+    exp.forEach(i => { const c = (i.category || "").trim() || "Uncategorized"; byCat[c] = (byCat[c] || 0) + yearly(i); });
+    const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+    const cb = $("cats"); cb.replaceChildren();
+    if (!cats.length) cb.append(el("p", { class: "foot", text: "Add a bill to see the breakdown." }));
+    const max = cats.length ? cats[0][1] : 1;
+    cats.forEach(([c, y]) => cb.append(el("div", { class: "cat-row" },
+      el("div", { class: "cat-top" }, el("b", { text: c }), el("span", { class: "num", text: money(y / d) })),
+      el("div", { class: "bar" }, el("span", { style: `width:${(y / max * 100).toFixed(1)}%;background:var(--expense)` })),
+      el("span", { class: "cat-pct", text: `${expY ? Math.round(y / expY * 100) : 0}% of bills${incY ? ` · ${Math.round(y / incY * 100)}% of income` : ""}` }))));
+
+    const dl = $("cat-list"); dl.replaceChildren();
+    new Set(["Housing", "Utilities", "Transportation", "Food", "Insurance", "Debt", "Subscriptions", "Health", "Childcare", "Personal", "Job", "Side work", ...items.map(i => i.category).filter(Boolean)])
+      .forEach(c => dl.append(el("option", { value: c })));
+    $("entry-form").hidden = readOnly;
+  }
+  function nextDue(it) {
+    const s = parseDate(it.start); if (!s) return null;
+    if (dayNum(...s) >= TODAY_N) return s;
+    let y = TODAY[0], m = TODAY[1];
+    for (let k = 0; k < 14; k++) {
+      const d = occurrences(it, y, m).find(d => dayNum(y, m, d) >= TODAY_N);
+      if (d) return [y, m, d];
+      m++; if (m > 11) { m = 0; y++; }
+    }
+    return null;
+  }
+  const fmtShort = ([y, m, d]) => `${MONTHS[m].slice(0, 3)} ${d}` + (y !== TODAY[0] ? `, ${y}` : "");
+
+  // ---------- Render: calendar ----------
+  function renderCalendar() {
+    const y = calY, m = calM, n = daysIn(y, m);
+    $("cal-title").textContent = `${MONTHS[m]} ${y}`;
+    const evs = monthEvents(y, m);
+    const byDay = {};
+    evs.forEach(e => (byDay[e.day] = byDay[e.day] || []).push(e));
+    const inT = evs.filter(e => e.it.type === "income").reduce((s, e) => s + Number(e.it.amount), 0);
+    const outT = evs.filter(e => e.it.type === "expense").reduce((s, e) => s + Number(e.it.amount), 0);
+    const outPaid = evs.filter(e => e.it.type === "expense" && isPaid(e.it, y, m, e.day)).reduce((s, e) => s + Number(e.it.amount), 0);
+    const tt = $("cal-totals"); tt.replaceChildren(
+      el("span", {}, "In ", el("b", { class: "pos", text: money(inT) })),
+      el("span", {}, "Out ", el("b", { class: "neg", text: money(outT) })),
+      el("span", {}, "Left ", el("b", { class: inT - outT >= 0 ? "pos" : "neg", text: money(inT - outT) })),
+      outT ? el("span", { class: "foot", text: `${money(outPaid)} of bills paid` }) : null);
+
+    const g = $("cal-grid"); g.replaceChildren();
+    DOW.forEach(w => g.append(el("div", { class: "dow", text: w })));
+    const lead = new Date(Date.UTC(y, m, 1)).getUTCDay();
+    for (let i = 0; i < lead; i++) g.append(el("div", { class: "day out", "aria-hidden": "true" }));
+    for (let d = 1; d <= n; d++) {
+      const list = byDay[d] || [];
+      const isToday = y === TODAY[0] && m === TODAY[1] && d === TODAY[2];
+      const dayTotal = list.reduce((s, e) => s + (e.it.type === "income" ? 1 : -1) * Number(e.it.amount), 0);
+      const label = `${MONTHS[m]} ${d}` + (list.length ? `: ${list.map(e => `${e.it.name} ${fmt(Number(e.it.amount), true)}`).join(", ")}` : ", nothing due");
+      const cell = el("button", { type: "button", class: "day" + (isToday ? " today" : "") + (selDay === d ? " sel" : ""), "aria-label": label },
+        el("span", { class: "dn" }, el("b", { text: String(d) }), list.length ? el("span", { class: "num " + (dayTotal >= 0 ? "pos" : "neg"), text: "" }) : null));
+      list.slice(0, 3).forEach(e => {
+        const done = e.it.type === "expense" && isPaid(e.it, y, m, d);
+        cell.append(el("span", { class: "chip " + (e.it.type === "income" ? "in" : "out") + (done ? " done" : ""), title: `${e.it.name} ${fmt(Number(e.it.amount), true)}` },
+          el("span", { class: "amt", text: money(Number(e.it.amount)) }), " " + e.it.name));
+      });
+      if (list.length > 3) cell.append(el("span", { class: "more", text: `+${list.length - 3} more` }));
+      if (list.length) cell.append(el("span", { class: "dots" }, ...list.slice(0, 6).map(e => el("i", { style: `background:var(--${e.it.type === "income" ? "income" : "expense"})` }))));
+      on(cell, "click", () => { selDay = d; renderCalendar(); const t = $("ag-" + d); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); });
+      g.append(cell);
+    }
+    const trail = (7 - (lead + n) % 7) % 7;
+    for (let i = 0; i < trail; i++) g.append(el("div", { class: "day out", "aria-hidden": "true" }));
+
+    // agenda
+    const ag = $("agenda"); ag.replaceChildren();
+    if (!evs.length) ag.append(el("p", { class: "empty", text: items.length ? "Nothing scheduled this month. Make sure your entries have a due date." : "Add paychecks and bills on the Overview to fill the calendar." }));
+    Object.keys(byDay).map(Number).sort((a, b) => a - b).forEach(d => {
+      const wd = DOW[new Date(Date.UTC(y, m, d)).getUTCDay()];
+      const block = el("div", { class: "ag-day" + (selDay === d ? " sel" : ""), id: "ag-" + d }, el("div", { class: "ag-date", text: `${wd}, ${MONTHS[m].slice(0, 3)} ${d}` }));
+      byDay[d].forEach(e => {
+        const isBill = e.it.type === "expense";
+        const done = isBill && isPaid(e.it, y, m, d);
+        let lead;
+        if (isBill && !readOnly) {
+          lead = el("input", { type: "checkbox", class: "check", id: "pd-" + e.it.id + "-" + d, "aria-label": `Mark ${e.it.name} on ${MONTHS[m]} ${d} as paid`, checked: done || null });
+          on(lead, "change", () => togglePaid(e.it, y, m, d, lead.checked));
+        } else lead = el("span", { class: "spacer" });
+        block.append(el("div", { class: "ag-item" }, lead,
+          el("div", {}, el("div", { class: "who" + (done ? " paid-done" : ""), text: e.it.name }), el("div", { class: "sub", text: [isBill ? (done ? "Paid" : "Bill") : "Income", e.it.category, FREQ_LABEL[e.it.freq]].filter(Boolean).join(" · ") })),
+          el("div", { class: "num " + (isBill ? "neg" : "pos"), text: (isBill ? "−" : "+") + fmt(Number(e.it.amount), true) })));
+      });
+      ag.append(block);
+    });
+
+    // year strip
+    const yr = $("year"); yr.replaceChildren();
+    let extra = [];
+    for (let k = 0; k < 12; k++) {
+      const ev = monthEvents(y, k);
+      const net = ev.reduce((s, e) => s + (e.it.type === "income" ? 1 : -1) * Number(e.it.amount), 0);
+      const three = items.some(i => i.type === "income" && i.freq === "biweekly" && occurrences(i, y, k).length >= 3);
+      if (three) extra.push(MONTHS[k]);
+      yr.append(on(el("button", { type: "button", class: "ym" + (k === m ? " cur" : ""), "aria-label": `${MONTHS[k]} ${y}: ${money(net)} left over${three ? ", third paycheck" : ""}` },
+        el("span", { class: "mn", text: MONTHS[k].slice(0, 3) }),
+        el("span", { class: "nv " + (net >= 0 ? "pos" : "neg"), text: ev.length ? fmt(net, false) : "—" }),
+        el("span", { class: "flag", text: three ? "3 checks" : "" })), "click", () => { calM = k; selDay = null; renderCalendar(); }));
+    }
+    $("year-note").textContent = extra.length ? `${extra.join(" and ")} ${extra.length === 1 ? "has" : "have"} a third paycheck in ${y}. Months marked "3 checks" are good ones to put extra toward goals.` : `Totals use the actual due dates in each month of ${y}.`;
+
+    const nod = items.filter(i => !parseDate(i.start));
+    $("nodate-panel").hidden = !nod.length;
+    const nb = $("nodate"); nb.replaceChildren();
+    nod.forEach(i => nb.append(el("div", { class: "up", style: "grid-template-columns:minmax(0,1fr) auto" },
+      el("div", { class: "who", text: i.name }), el("div", { class: "num " + (i.type === "income" ? "pos" : "neg"), text: fmt(Number(i.amount), true) }))));
+  }
+
+  // ---------- Render: goals ----------
+  function renderGoals() {
+    const { incY, netY } = totals();
+    const d = div();
+    const needY = goals.reduce((s, g) => s + (goalNeed(g).perYear || 0), 0);
+    const freeY = Math.max(0, netY);
+    const hl = $("goal-headline");
+    if (!goals.length) hl.textContent = `You have ${money(freeY / d)} left over ${PERIOD_WORD[period]} after bills. Add a goal below to see how much of it each goal needs.`;
+    else if (!needY) hl.textContent = `Add a "reach it by" date to a goal to see how much you need to set aside. You have ${money(freeY / d)} left over ${PERIOD_WORD[period]}.`;
+    else if (needY <= freeY) hl.textContent = `Your dated goals need ${money(needY / d)} ${PERIOD_WORD[period]}. That fits inside the ${money(freeY / d)} you have left over, with ${money((freeY - needY) / d)} to spare.`;
+    else hl.textContent = `Your dated goals need ${money(needY / d)} ${PERIOD_WORD[period]}, but you only have ${money(freeY / d)} left over. Push a date back, lower a target, or trim a bill to close the ${money((needY - freeY) / d)} gap.`;
+    const base = Math.max(freeY, needY, 1);
+    $("gsplit-need").style.width = Math.min(needY, freeY) / base * 100 + "%";
+    $("gsplit-free").style.width = Math.max(0, freeY - needY) / base * 100 + "%";
+    $("gsplit-need").parentElement.style.background = needY > freeY ? "var(--expense-soft)" : "var(--line)";
+    const lg = $("gsplit-legend"); lg.replaceChildren(
+      el("span", {}, el("span", { class: "dot", style: "background:var(--warn)" }), `Goals ${money(needY / d)}`),
+      el("span", {}, el("span", { class: "dot", style: "background:var(--income)" }), `Free ${money(Math.max(0, freeY - needY) / d)}`),
+      needY > freeY ? el("span", {}, el("span", { class: "dot", style: "background:var(--expense)" }), `Short ${money((needY - freeY) / d)}`) : null);
+
+    const box = $("goals"); box.replaceChildren();
+    if (!goals.length) box.append(el("div", { class: "goal" }, el("h3", { text: "No goals yet" }), el("p", { class: "foot", text: "An emergency fund of three months of bills is a common first goal." }),
+      totals().expY ? el("p", { class: "goal-need" }, "For you that's about ", el("b", { text: money(totals().expY / 4) }), ".") : null));
+    [...goals].sort((a, b) => (a.by || "9999").localeCompare(b.by || "9999")).forEach(g => {
+      const target = Number(g.target) || 0, saved = Number(g.saved) || 0;
+      const pct = target ? Math.min(100, saved / target * 100) : 0;
+      const nd = goalNeed(g);
+      const by = parseDate(g.by);
+      const amtIn = el("input", { type: "number", inputmode: "decimal", min: "0", step: "0.01", placeholder: "Amount", id: "add-" + g.id, "aria-label": "Amount to add to " + g.name });
+      let need;
+      if (nd.left === 0) need = el("p", { class: "goal-need pos", text: "Goal reached." });
+      else if (!by) need = el("p", { class: "goal-need foot", text: `${money(nd.left)} to go. Add a date to see what to set aside.` });
+      else if (nd.overdue) need = el("p", { class: "goal-need neg", text: `The date has passed with ${money(nd.left)} to go. Pick a new date.` });
+      else need = el("p", { class: "goal-need" }, "Set aside ", el("b", { text: money(nd.perYear / 12) }), " a month (", el("b", { text: money(nd.perYear / 26) }), " a paycheck) to reach it by ", `${MONTHS[by[1]].slice(0, 3)} ${by[2]}, ${by[0]}.`);
+      const card = el("article", { class: "goal" },
+        el("div", { class: "goal-top" }, el("h3", {}, g.name, g.example ? el("span", { class: "tag", text: "sample" }) : null),
+          readOnly ? null : on(el("button", { type: "button", class: "icon-btn del" + (pendingGoalDelete === g.id ? " confirm" : ""), text: pendingGoalDelete === g.id ? "Tap to confirm" : "Delete", "aria-label": "Delete goal " + g.name }), "click", () => askDeleteGoal(g.id))),
+        el("div", {}, el("span", { class: "big", text: money(saved) }), el("span", { class: "foot", text: ` of ${money(target)} · ${Math.round(pct)}%` })),
+        el("div", { class: "bar" }, el("span", { style: `width:${pct.toFixed(1)}%` })),
+        need);
+      if (!readOnly) {
+        const add = el("form", { class: "addmoney", novalidate: true }, amtIn, el("button", { type: "submit", class: "btn small", text: "Add money" }));
+        on(add, "submit", (ev) => { ev.preventDefault(); const v = Math.round(parseFloat(amtIn.value) * 100) / 100; if (!(v > 0)) return; write("goals", g.id, { ...strip(g), saved: Math.round((saved + v) * 100) / 100 }); });
+        card.append(add);
+      }
+      box.append(card);
+    });
+    $("goal-form").closest(".panel").hidden = readOnly;
+  }
+  const strip = (o) => { const { id, ...rest } = o; return rest; };
+
+  function render() {
+    renderChrome();
+    if (mode === "signin") return;
+    if (view === "overview") renderOverview();
+    if (view === "calendar") renderCalendar();
+    if (view === "goals") renderGoals();
+    if (view === "settings") renderSettings();
+  }
+
+  // ---------- Settings ----------
+  let installEvt = null;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; render(); });
+  window.addEventListener("appinstalled", () => { installEvt = null; render(); });
+  const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  function renderSettings() {
+    const info = $("sync-info"); info.replaceChildren();
+    const add = (k, v) => info.append(el("dt", { text: k }), el("dd", { text: v }));
+    const btns = $("sync-btns"); btns.replaceChildren();
+    if (mode === "cloud") {
+      add("Status", "Syncing");
+      add("Signed in as", currentUser?.email || currentUser?.displayName || "—");
+      btns.append(on(el("button", { type: "button", class: "btn ghost", text: "Sign out" }), "click", () => auth.signOut()));
+      const local = readLocal(LOCAL.budget, []);
+      if (Array.isArray(local) && local.length) btns.append(on(el("button", { type: "button", class: "btn ghost", text: `Upload ${local.length} entries saved on this device` }), "click", async (e) => {
+        e.target.disabled = true;
+        await importData({ items: local, goals: readLocal(LOCAL.goals, []), paid: readLocal(LOCAL.paid, {}) });
+        e.target.textContent = "Uploaded";
+      }));
+      $("sync-help").textContent = "Sign in with the same account on your phone and computer to see the same numbers.";
+    } else {
+      add("Status", "Saved on this device only");
+      if (syncConfigured) {
+        btns.append(on(el("button", { type: "button", class: "btn", text: "Sign in to sync" }), "click", () => { try { localStorage.removeItem("pp-local-only"); } catch (e) {} mode = "signin"; render(); }));
+        $("sync-help").textContent = "Signing in keeps this device's entries here; use the upload button after signing in to copy them to your account.";
+      } else {
+        $("sync-help").textContent = "Sync isn't set up yet. Fill in config.js with your Firebase project settings (see SETUP.md) to turn it on.";
+      }
+    }
+    const ok = !!installEvt;
+    $("install-btn").hidden = !ok;
+    $("inst-state").textContent = standalone() ? "You're using the installed app." : ok ? "This browser can install Paycheck Planner as its own app." : "Use your browser's install option:";
+  }
+  on($("install-btn"), "click", async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; render(); });
+
+  // ---------- Backup ----------
+  on($("export-btn"), "click", () => {
+    const data = { app: "paycheck-planner", version: 1, exportedAt: new Date().toISOString(), items, goals, paid };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = el("a", { href: URL.createObjectURL(blob), download: `paycheck-planner-backup-${TODAY[0]}-${pad(TODAY[1] + 1)}-${pad(TODAY[2])}.json` });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+  on($("import-btn"), "click", () => $("import-file").click());
+  on($("import-file"), "change", async () => {
+    const f = $("import-file").files[0]; $("import-file").value = "";
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      const n = await importData(data);
+      $("bk-msg").style.color = "var(--income)"; $("bk-msg").textContent = `Loaded ${n} records.`;
+    } catch (e) { $("bk-msg").style.color = ""; $("bk-msg").textContent = "That file isn't a Paycheck Planner backup."; }
+  });
+  async function importData(data) {
+    if (!data || typeof data !== "object") throw new Error("bad");
+    const its = Array.isArray(data.items) ? data.items : [], gls = Array.isArray(data.goals) ? data.goals : [];
+    const pd = data.paid && typeof data.paid === "object" ? data.paid : {};
+    if (!its.length && !gls.length && !Object.keys(pd).length) throw new Error("empty");
+    const clean = (o) => { const r = {}; for (const [k, v] of Object.entries(o)) if (k !== "id") r[k] = v; return r; };
+    const safeId = (s) => typeof s === "string" && /^[A-Za-z0-9_\-]{1,100}$/.test(s);
+    let n = 0;
+    for (const it of its) if (safeId(it.id) && it.name) { await write("budget", it.id, clean(it)); n++; }
+    for (const g of gls) if (safeId(g.id) && g.name) { await write("goals", g.id, clean(g)); n++; }
+    for (const [k, v] of Object.entries(pd)) if (/^\d{4}-\d{2}$/.test(k) && v && typeof v === "object") { await write("paid", k, { ...(paid[k] || {}), ...v }); n++; }
+    return n;
+  }
+
+  // ---------- Routing ----------
+  function route() {
+    const h = location.hash.replace("#", "");
+    view = VIEWS.includes(h) ? h : "overview";
+    render();
+  }
+  window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
+
+  // ---------- Entry form ----------
+  function setType(t) {
+    formType = t;
+    document.querySelectorAll("#f-type button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
+    $("f-cat").placeholder = t === "income" ? "Job, Side work…" : "Housing";
+    $("f-start-l").textContent = t === "income" ? "Next pay date" : "Next due date";
+  }
+  document.querySelectorAll("#f-type button").forEach(b => on(b, "click", () => setType(b.dataset.t)));
+  function resetForm() {
+    editingId = null; $("entry-form").reset(); $("f-freq").value = "monthly"; setType("expense");
+    $("submit-btn").textContent = "Add entry"; $("cancel-edit").hidden = true; $("form-msg").textContent = "";
+  }
+  function startEdit(id) {
+    const it = items.find(i => i.id === id); if (!it) return;
+    editingId = id;
+    $("f-name").value = it.name; $("f-amount").value = it.amount; $("f-freq").value = it.freq;
+    $("f-cat").value = it.category || ""; $("f-start").value = it.start || "";
+    setType(it.type);
+    $("submit-btn").textContent = "Save changes"; $("cancel-edit").hidden = false; $("form-msg").textContent = "";
+    $("entry-form").scrollIntoView({ behavior: "smooth", block: "center" });
+    $("f-name").focus({ preventScroll: true });
+  }
+  on($("cancel-edit"), "click", resetForm);
+  on($("entry-form"), "submit", async (e) => {
+    e.preventDefault();
+    const name = $("f-name").value.trim();
+    const amount = Math.round(parseFloat($("f-amount").value) * 100) / 100;
+    if (!name) { $("form-msg").textContent = "Give the entry a name."; $("f-name").focus(); return; }
+    if (!(amount >= 0)) { $("form-msg").textContent = "Enter an amount, like 1250.00."; $("f-amount").focus(); return; }
+    const prev = items.find(i => i.id === editingId);
+    const data = { name, type: formType, amount, freq: $("f-freq").value, category: $("f-cat").value.trim(), start: $("f-start").value || "", createdAt: prev?.createdAt || Date.now(), updatedAt: Date.now() };
+    const id = editingId || ("i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+    const ok = await write("budget", id, data);
+    if (ok) { resetForm(); $("form-msg").style.color = "var(--income)"; $("form-msg").textContent = prev ? "Saved." : `Added ${name}.`; setTimeout(() => { $("form-msg").textContent = ""; $("form-msg").style.color = ""; }, 2500); }
+    $("f-name").focus({ preventScroll: true });
+  });
+  function askDelete(id) {
+    if (pendingDelete === id) { pendingDelete = null; if (editingId === id) resetForm(); remove("budget", id); return; }
+    pendingDelete = id; render();
+    setTimeout(() => { if (pendingDelete === id) { pendingDelete = null; render(); } }, 4000);
+  }
+  function askDeleteGoal(id) {
+    if (pendingGoalDelete === id) { pendingGoalDelete = null; remove("goals", id); return; }
+    pendingGoalDelete = id; render();
+    setTimeout(() => { if (pendingGoalDelete === id) { pendingGoalDelete = null; render(); } }, 4000);
+  }
+  async function removeExamples() {
+    for (const i of items.filter(i => i.example)) await remove("budget", i.id);
+    for (const g of goals.filter(g => g.example)) await remove("goals", g.id);
+  }
+
+  // ---------- Goal form ----------
+  on($("goal-form"), "submit", async (e) => {
+    e.preventDefault();
+    const name = $("g-name").value.trim();
+    const target = Math.round(parseFloat($("g-target").value) * 100) / 100;
+    const saved = Math.round((parseFloat($("g-saved").value) || 0) * 100) / 100;
+    if (!name) { $("g-msg").textContent = "Name the goal."; return; }
+    if (!(target > 0)) { $("g-msg").textContent = "Enter a target amount, like 5000."; return; }
+    $("g-msg").textContent = "";
+    const id = "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const by = $("g-by").value || "";
+    if (await write("goals", id, { name, target, saved: Math.max(0, saved), by, createdAt: Date.now() })) $("goal-form").reset();
+  });
+
+  // ---------- Paid toggles ----------
+  async function togglePaid(it, y, m, d, val) {
+    const docId = paidDocId(y, m);
+    const map = { ...(paid[docId] || {}) };
+    if (val) map[paidKey(it, y, m, d)] = true; else delete map[paidKey(it, y, m, d)];
+    paid[docId] = map; // optimistic, so quick successive ticks build on each other
+    render();
+    // body is read when the queued write runs, so it carries every tick made before it
+    await write("paid", docId, () => ({ ...(paid[docId] || {}) }));
+  }
+
+  // ---------- Period + calendar nav ----------
+  document.querySelectorAll("#period-seg button").forEach(b => on(b, "click", () => {
+    period = b.dataset.period; try { localStorage.setItem("pp-period", period); } catch (e) {} render();
+  }));
+  on($("cal-prev"), "click", () => { calM--; if (calM < 0) { calM = 11; calY--; } selDay = null; renderCalendar(); });
+  on($("cal-next"), "click", () => { calM++; if (calM > 11) { calM = 0; calY++; } selDay = null; renderCalendar(); });
+  on($("cal-today"), "click", () => { calY = TODAY[0]; calM = TODAY[1]; selDay = TODAY[2]; renderCalendar(); });
+
+  // ---------- Storage ----------
+  const LOCAL = { budget: "pp-items", goals: "pp-goals", paid: "pp-paid" };
+  const readLocal = (k, fb) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? fb; } catch (e) { return fb; } };
+  const writeLocal = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  function applyLocal(coll, id, data) {
+    if (coll === "paid") { if (data) paid[id] = data; else delete paid[id]; writeLocal(LOCAL.paid, paid); return; }
+    const arr = coll === "budget" ? items : goals;
+    const i = arr.findIndex(x => x.id === id);
+    if (data == null) { if (i >= 0) arr.splice(i, 1); }
+    else if (i >= 0) arr[i] = { id, ...data }; else arr.push({ id, ...data });
+    writeLocal(LOCAL[coll], arr);
+  }
+  function writeError(err) {
+    const msg = err && err.code === "quota_exceeded" ? "Storage is full. Delete a few entries and try again." : "Couldn't save that change. Check your connection and try again.";
+    const target = view === "goals" ? $("g-msg") : $("form-msg");
+    target.style.color = ""; target.textContent = msg;
+    if (err && err.code === "permission-denied") target.textContent = "Your database refused the change. Check the security rules in SETUP.md.";
+  }
+  function write(coll, id, data) {
+    const body = () => typeof data === "function" ? data() : data;
+    if (!store) { applyLocal(coll, id, body()); render(); return Promise.resolve(true); }
+    // Firestore applies writes locally at once (and queues them while offline), so don't wait for the server.
+    try { store.collection(coll).doc(id).set(body()).catch(err => { writeError(err); render(); }); return Promise.resolve(true); }
+    catch (err) { writeError(err); render(); return Promise.resolve(false); }
+  }
+  function remove(coll, id) {
+    if (!store) { applyLocal(coll, id, null); render(); return Promise.resolve(true); }
+    try { store.collection(coll).doc(id).delete().catch(err => { writeError(err); render(); }); return Promise.resolve(true); }
+    catch (err) { writeError(err); render(); return Promise.resolve(false); }
+  }
+
+  // ---------- Startup: local mode or Firebase sync ----------
+  function loadLocalState() {
+    store = null;
+    items = readLocal(LOCAL.budget, []); goals = readLocal(LOCAL.goals, []); paid = readLocal(LOCAL.paid, {});
+    if (!Array.isArray(items)) items = []; if (!Array.isArray(goals)) goals = []; if (typeof paid !== "object" || !paid) paid = {};
+  }
+  function goLocal() {
+    mode = "local"; loadLocalState();
+    $("sync-state").textContent = "Saved on this device";
+    render();
+  }
+  let unsubs = [];
+  function stopSync() { unsubs.forEach(u => { try { u(); } catch (e) {} }); unsubs = []; }
+  function startSync(user) {
+    stopSync();
+    currentUser = user; mode = "cloud";
+    store = firebase.firestore().collection("users").doc(user.uid);
+    items = []; goals = []; paid = {};
+    $("sync-state").textContent = "Connecting…";
+    const setState = (s) => { $("sync-state").textContent = s.metadata.fromCache ? "Offline · changes will sync" : "Synced"; };
+    const fail = (err) => { $("sync-state").textContent = err && err.code === "permission-denied" ? "Sync blocked · check database rules" : "Sync stopped · reload to reconnect"; };
+    const opts = { includeMetadataChanges: true };
+    unsubs.push(store.collection("budget").onSnapshot(opts, (s) => { items = s.docs.map(d => ({ id: d.id, ...d.data() })); setState(s); render(); }, fail));
+    unsubs.push(store.collection("goals").onSnapshot(opts, (s) => { goals = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, fail));
+    unsubs.push(store.collection("paid").onSnapshot(opts, (s) => { const p = {}; s.docs.forEach(d => p[d.id] = d.data()); paid = p; render(); }, fail));
+    if (location.hash === "") view = "overview";
+    render();
+  }
+  const authMsg = (e) => {
+    const c = (e && e.code) || "";
+    if (c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found")) return "That email and password don't match. Check them, or tap Create account.";
+    if (c.includes("email-already-in-use")) return "That email already has an account. Tap Sign in instead.";
+    if (c.includes("weak-password")) return "Use a password of at least 6 characters.";
+    if (c.includes("invalid-email")) return "Enter a valid email address.";
+    if (c.includes("operation-not-allowed")) return "This sign-in method is turned off in your Firebase project. See SETUP.md step 3.";
+    if (c.includes("unauthorized-domain")) return "Add this site's address to Firebase → Authentication → Settings → Authorized domains.";
+    if (c.includes("popup-closed") || c.includes("cancelled-popup")) return "";
+    if (c.includes("network")) return "No connection. Try again when you're online.";
+    return "Couldn't sign in. " + ((e && e.message) || "");
+  };
+  function setupAuthUI() {
+    on($("google-btn"), "click", async () => {
+      $("si-msg").textContent = "";
+      const prov = new firebase.auth.GoogleAuthProvider();
+      try { await auth.signInWithPopup(prov); }
+      catch (e) {
+        if ((e.code || "").includes("popup-blocked") || (e.code || "").includes("operation-not-supported")) { try { await auth.signInWithRedirect(prov); return; } catch (e2) { e = e2; } }
+        $("si-msg").textContent = authMsg(e);
+      }
+    });
+    const creds = () => [$("si-email").value.trim(), $("si-pass").value];
+    on($("email-form"), "submit", async (e) => {
+      e.preventDefault(); $("si-msg").textContent = "";
+      try { await auth.signInWithEmailAndPassword(...creds()); } catch (err) { $("si-msg").textContent = authMsg(err); }
+    });
+    on($("si-up"), "click", async () => {
+      $("si-msg").textContent = "";
+      try { await auth.createUserWithEmailAndPassword(...creds()); } catch (err) { $("si-msg").textContent = authMsg(err); }
+    });
+    on($("use-local"), "click", () => { try { localStorage.setItem("pp-local-only", "1"); } catch (e) {} goLocal(); });
+  }
+
+  const cfg = window.FIREBASE_CONFIG;
+  syncConfigured = !!(cfg && cfg.apiKey && cfg.projectId && window.firebase);
+  route();
+  if (!syncConfigured) goLocal();
+  else {
+    firebase.initializeApp(cfg);
+    auth = firebase.auth();
+    try { firebase.firestore().enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
+    setupAuthUI();
+    auth.getRedirectResult().catch(e => { $("si-msg").textContent = authMsg(e); });
+    let localOnly = false; try { localOnly = localStorage.getItem("pp-local-only") === "1"; } catch (e) {}
+    if (localOnly) goLocal(); else { mode = "loading"; $("sync-state").textContent = "Loading…"; }
+    auth.onAuthStateChanged((user) => {
+      if (user) { try { localStorage.removeItem("pp-local-only"); } catch (e) {} startSync(user); }
+      else { stopSync(); currentUser = null; let lo = false; try { lo = localStorage.getItem("pp-local-only") === "1"; } catch (e) {} if (lo) goLocal(); else { mode = "signin"; store = null; $("sync-state").textContent = "Not signed in"; render(); } }
+    });
+  }
+
+  // Keep "today" current if the app stays open past midnight
+  const tick = () => { if (refreshToday()) { calY = TODAY[0]; calM = TODAY[1]; render(); } };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+  setInterval(tick, 60000);
+
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+</body>
+</html>
