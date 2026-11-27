@@ -60,7 +60,7 @@ Sign in with the same account everywhere and your entries stay in sync. Changes 
 
 ## Updating the app later
 
-If you change any files, upload them to the GitHub repository again. Also open `sw.js` and change `pp-v1` to `pp-v2` (then `pp-v3`, and so on) so installed copies pick up the new version. They update the next time you open the app twice.
+Upload changed files to the GitHub repository (or ask Claude to push them). Also change the version in `sw.js` (`pp-v3` to `pp-v4`, and so on). Open copies of the app then show **"A new version of Paycheck Planner is ready"** with a **Reload** button.
 
 ## Backups
 

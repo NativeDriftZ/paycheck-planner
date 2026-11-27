@@ -122,9 +122,6 @@ input, select { font: 500 16px var(--f-body); color: var(--ink); background: var
 .stack { display: grid; gap: 20px; min-width: 0; }
 
 /* Entry form */
-.entry-form { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; align-items: end; }
-.entry-form .c2 { grid-column: span 2; }
-.entry-form .c3 { grid-column: span 3; }
 .type-toggle { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .type-toggle button { flex: 1; font: 600 0.85rem var(--f-body); padding: 10px 6px; border: 0; background: var(--bg); color: var(--muted); cursor: pointer; }
 .type-toggle button[data-t="income"][aria-pressed="true"] { background: var(--income); color: var(--on-accent); }
@@ -184,8 +181,6 @@ input, select { font: 500 16px var(--f-body); color: var(--ink); background: var
 .chip.done { opacity: .55; text-decoration: line-through; }
 .chip .amt { font-family: var(--f-num); }
 .more { font-size: 0.7rem; color: var(--muted); }
-.dots { display: none; gap: 3px; flex-wrap: wrap; }
-.dots i { width: 6px; height: 6px; border-radius: 50%; display: block; }
 .agenda { display: grid; gap: 14px; }
 .ag-day { display: grid; gap: 4px; scroll-margin-top: 120px; }
 .ag-day.sel .ag-date { color: var(--accent); }
@@ -217,12 +212,59 @@ input, select { font: 500 16px var(--f-body); color: var(--ink); background: var
 .addmoney input { flex: 1; }
 .goal-form { display: grid; grid-template-columns: 2fr 1fr 1fr 1.2fr auto; gap: 10px; align-items: end; }
 
+/* Icons */
+.ico { width: 1em; height: 1em; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: inline-block; vertical-align: -0.14em; }
+.badge { width: 32px; height: 32px; border-radius: 9px; display: inline-grid; place-items: center; flex: none; font-size: 17px; }
+.badge.in { background: var(--income-soft); color: var(--income); }
+.badge.out { background: var(--expense-soft); color: var(--expense); }
+.badge.sm { width: 26px; height: 26px; border-radius: 7px; font-size: 14px; }
+.namewrap { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.namewrap > div { min-width: 0; }
+.chip { display: flex; align-items: center; gap: 3px; }
+.chip .ico { font-size: 0.8rem; }
+.chip .nm { overflow: hidden; text-overflow: ellipsis; }
+.mini { display: none; gap: 1px 3px; flex-wrap: wrap; font-size: 13px; line-height: 1; }
+.mini .in { color: var(--income); } .mini .out { color: var(--expense); } .mini .done { opacity: .4; }
+.mini b { font: 600 0.62rem var(--f-num); color: var(--muted); }
+.cat-top b { display: flex; gap: 6px; align-items: center; }
+.cat-top b .ico { color: var(--expense); }
+.who .ico { margin-right: 4px; }
+.day:hover:not(.out) { background: var(--accent-soft); }
+.day .add-hint { margin-top: auto; align-self: flex-end; font-size: 0.75rem; color: var(--muted); opacity: 0; }
+.day:hover .add-hint, .day:focus-visible .add-hint { opacity: 1; }
+
+/* Sheets (dialogs) */
+dialog.sheet { border: 1px solid var(--line); border-radius: 16px; padding: 0; width: min(560px, calc(100vw - 32px)); max-height: min(90vh, 900px); overflow: auto; background: var(--surface); color: var(--ink); box-shadow: 0 24px 64px rgba(0, 0, 0, .28); overscroll-behavior: contain; }
+dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px 14px 20px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.close-x { font-size: 1.05rem; padding: 6px 10px; }
+.sheet-body { padding: 16px 20px 20px; display: grid; gap: 16px; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.form-grid .wide { grid-column: 1 / -1; }
+.btn.danger { color: var(--expense); border-color: var(--expense-soft); }
+.btn.danger.confirm { background: var(--expense); color: var(--on-accent); border-color: var(--expense); }
+.icon-pick { display: flex; align-items: center; gap: 10px; }
+.icon-pick .foot { flex: 1; min-width: 0; }
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 6px; margin-top: 8px; }
+.icon-grid button { height: 42px; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; color: var(--ink); font-size: 19px; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.icon-grid button.auto { font: 700 0.7rem var(--f-body); letter-spacing: .03em; }
+.icon-grid button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.day-list { display: grid; gap: 8px; }
+.day-item { display: grid; grid-template-columns: 22px auto minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px; border-radius: 10px; background: var(--bg); }
+.day-item .who { font-weight: 600; overflow-wrap: anywhere; }
+.day-item .sub { font-size: 0.78rem; color: var(--muted); }
+.day-sum { display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 0.88rem; }
+.day-sum b { font-family: var(--f-num); font-weight: 600; }
+.ag-item { grid-template-columns: 22px auto minmax(0, 1fr) auto auto; }
+.ag-item .icon-btn { padding: 4px 6px; }
+
+/* Update bar + toast */
+.update-bar, .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 30; background: var(--ink); color: var(--bg); border-radius: 12px; padding: 10px 12px 10px 16px; display: flex; gap: 12px; align-items: center; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); font-size: 0.9rem; width: max-content; max-width: calc(100vw - 32px); }
+.toast { padding: 10px 16px; pointer-events: none; }
+
 /* Phone */
 @media (max-width: 880px) {
   .grid { grid-template-columns: minmax(0, 1fr); }
-  .entry-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .entry-form .c2, .entry-form .c3 { grid-column: span 1; }
-  .entry-form .wide { grid-column: 1 / -1; }
   .goal-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .goal-form .wide, .goal-form .btn { grid-column: 1 / -1; }
 }
@@ -247,8 +289,11 @@ input, select { font: 500 16px var(--f-body); color: var(--ink); background: var
   .cal-head h2 { min-width: 0; }
   .cal-totals { margin-left: 0; width: 100%; }
   .day { min-height: 54px; padding: 4px; }
-  .day .chip, .day .more { display: none; }
-  .dots { display: flex; }
+  .day .chip, .day .more, .day .add-hint { display: none; }
+  .mini { display: flex; }
+  dialog.sheet { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 18px 18px 0 0; border-bottom: 0; max-height: 92vh; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .sheet-body { padding: 14px 16px 18px; }
+  .day-item, .ag-item { gap: 8px; }
   .cal .dow { padding: 4px; text-align: center; font-size: 0.64rem; }
   .goal-form { grid-template-columns: minmax(0, 1fr); }
 }
@@ -295,33 +340,7 @@ input, select { font: 500 16px var(--f-body); color: var(--ink); background: var
 
     <div class="grid">
       <section class="panel" aria-labelledby="entries-h">
-        <div class="panel-head"><h2 id="entries-h">Paychecks &amp; bills</h2><span class="foot">Amounts in the <span data-word-th>Per month</span> column follow the switch above</span></div>
-        <form id="entry-form" class="entry-form" autocomplete="off" novalidate>
-          <div class="field c3 wide"><label for="f-name">Name</label><input id="f-name" maxlength="60" placeholder="Paycheck, Rent, Phone…"></div>
-          <div class="field c3 wide"><span class="flabel" id="f-type-l">Type</span>
-            <div class="type-toggle" id="f-type" role="group" aria-labelledby="f-type-l">
-              <button type="button" data-t="income" aria-pressed="false">Income</button>
-              <button type="button" data-t="expense" aria-pressed="true">Bill</button>
-            </div></div>
-          <div class="field c2"><label for="f-amount">Amount ($)</label><input id="f-amount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div>
-          <div class="field c2"><label for="f-freq">How often</label>
-            <select id="f-freq">
-              <option value="weekly">Weekly</option>
-              <option value="biweekly">Every 2 weeks</option>
-              <option value="semimonthly">Twice a month</option>
-              <option value="monthly" selected>Monthly</option>
-              <option value="quarterly">Every 3 months</option>
-              <option value="semiannual">Every 6 months</option>
-              <option value="yearly">Yearly</option>
-            </select></div>
-          <div class="field c2"><label for="f-start" id="f-start-l">Next due date</label><input id="f-start" type="date"></div>
-          <div class="field c3 wide"><label for="f-cat">Category</label><input id="f-cat" list="cat-list" maxlength="30" placeholder="Housing"><datalist id="cat-list"></datalist></div>
-          <div class="form-actions c3 wide">
-            <span class="msg" id="form-msg" role="status"></span>
-            <button type="button" class="btn ghost" id="cancel-edit" hidden>Cancel</button>
-            <button type="submit" class="btn" id="submit-btn">Add entry</button>
-          </div>
-        </form>
+        <div class="panel-head"><h2 id="entries-h">Paychecks &amp; bills</h2><button type="button" class="btn small" id="add-entry-btn">+ Add entry</button></div>
         <div class="list" id="rows"><p class="empty">Loading your entries…</p></div>
       </section>
 
@@ -348,11 +367,12 @@ input, select { font: 500 16px var(--f-body); color: var(--ink); background: var
           <button type="button" class="btn ghost small" id="cal-prev" aria-label="Previous month">‹ Prev</button>
           <button type="button" class="btn ghost small" id="cal-today">Today</button>
           <button type="button" class="btn ghost small" id="cal-next" aria-label="Next month">Next ›</button>
+          <button type="button" class="btn small" id="cal-add">+ Add</button>
         </div>
         <div class="cal-totals" id="cal-totals"></div>
       </div>
       <div class="cal" id="cal-grid"></div>
-      <p class="foot">Totals here use the actual dates in this month, so they differ from the monthly averages on the Overview. Tap a day to jump to it below.</p>
+      <p class="foot">Tap any day to see what's due, check off bills, or add something on that date. Totals use the actual dates in this month, so they differ from the monthly averages on the Overview.</p>
     </section>
     <div class="grid">
       <section class="panel" aria-labelledby="ag-h">
@@ -447,6 +467,74 @@ input, select { font: 500 16px var(--f-body); color: var(--ink); background: var
   </section>
 </main>
 
+<!-- ENTRY EDITOR -->
+<dialog id="entry-dlg" class="sheet" aria-labelledby="entry-dlg-title">
+  <form id="entry-form" autocomplete="off" novalidate>
+    <div class="sheet-head"><h2 id="entry-dlg-title">Add entry</h2><button type="button" class="icon-btn close-x" data-close aria-label="Close">✕</button></div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="field wide"><span class="flabel" id="f-type-l">Type</span>
+          <div class="type-toggle" id="f-type" role="group" aria-labelledby="f-type-l">
+            <button type="button" data-t="expense" aria-pressed="true">Bill</button>
+            <button type="button" data-t="income" aria-pressed="false">Income</button>
+          </div></div>
+        <div class="field wide"><label for="f-name">Name</label><input id="f-name" maxlength="60" placeholder="Rent, Electric, Phone…"></div>
+        <div class="field"><label for="f-amount">Amount ($)</label><input id="f-amount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div>
+        <div class="field"><label for="f-freq">How often</label>
+          <select id="f-freq">
+            <option value="weekly">Weekly</option>
+            <option value="biweekly">Every 2 weeks</option>
+            <option value="semimonthly">Twice a month</option>
+            <option value="monthly" selected>Monthly</option>
+            <option value="quarterly">Every 3 months</option>
+            <option value="semiannual">Every 6 months</option>
+            <option value="yearly">Yearly</option>
+            <option value="once">One time</option>
+          </select></div>
+        <div class="field"><label for="f-start" id="f-start-l">Next due date</label><input id="f-start" type="date"></div>
+        <div class="field"><label for="f-cat">Category</label><select id="f-cat"></select></div>
+        <div class="field wide" id="f-cat-custom-wrap" hidden><label for="f-cat-custom">Category name</label><input id="f-cat-custom" maxlength="30" placeholder="Storage unit, Lawn care…"></div>
+        <div class="field wide"><span class="flabel">Icon</span>
+          <div class="icon-pick">
+            <span class="badge out" id="f-icon-preview" aria-hidden="true"></span>
+            <span class="foot" id="f-icon-label">Matched from the name</span>
+            <button type="button" class="btn ghost small" id="f-icon-toggle" aria-expanded="false" aria-controls="f-icon-grid">Change</button>
+          </div>
+          <div class="icon-grid" id="f-icon-grid" role="group" aria-label="Choose an icon" hidden></div>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn ghost danger" id="f-delete" hidden>Delete</button>
+        <span class="msg" id="form-msg" role="status"></span>
+        <button type="button" class="btn ghost" data-close>Cancel</button>
+        <button type="submit" class="btn" id="submit-btn">Add entry</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- DAY VIEW -->
+<dialog id="day-dlg" class="sheet" aria-labelledby="day-dlg-title">
+  <div class="sheet-head">
+    <div><h2 id="day-dlg-title">Day</h2><span class="foot" id="day-dlg-sub"></span></div>
+    <button type="button" class="icon-btn close-x" data-close aria-label="Close">✕</button>
+  </div>
+  <div class="sheet-body">
+    <div class="day-list" id="day-list"></div>
+    <div class="row-btns">
+      <button type="button" class="btn" id="day-add-bill">+ Add bill</button>
+      <button type="button" class="btn ghost" id="day-add-income">+ Add income</button>
+    </div>
+    <p class="foot">Changing a repeating entry changes every date it falls on.</p>
+  </div>
+</dialog>
+
+<div class="update-bar" id="update-bar" role="status" hidden>
+  <span>A new version of Paycheck Planner is ready.</span>
+  <button type="button" class="btn small" id="update-btn">Reload</button>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
 <script src="config.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -454,8 +542,8 @@ input, select { font: 500 16px var(--f-body); color: var(--ink); background: var
 <script>
 (() => {
   // ---------- Constants ----------
-  const PER_YEAR = { weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12, quarterly: 4, semiannual: 2, yearly: 1 };
-  const FREQ_LABEL = { weekly: "Weekly", biweekly: "Every 2 weeks", semimonthly: "Twice a month", monthly: "Monthly", quarterly: "Every 3 months", semiannual: "Every 6 months", yearly: "Yearly" };
+  const PER_YEAR = { weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12, quarterly: 4, semiannual: 2, yearly: 1, once: 0 };
+  const FREQ_LABEL = { weekly: "Weekly", biweekly: "Every 2 weeks", semimonthly: "Twice a month", monthly: "Monthly", quarterly: "Every 3 months", semiannual: "Every 6 months", yearly: "Yearly", once: "One time" };
   const MONTH_STEP = { monthly: 1, quarterly: 3, semiannual: 6, yearly: 12 };
   const PERIOD_DIV = { biweekly: 26, monthly: 12, yearly: 1 };
   const PERIOD_WORD = { biweekly: "per 2 weeks", monthly: "per month", yearly: "per year" };
@@ -463,6 +551,93 @@ input, select { font: 500 16px var(--f-body); color: var(--ink); background: var
   const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
   const VIEWS = ["overview", "calendar", "goals", "settings"];
+
+  // ---------- Icons (static, trusted SVG markup) ----------
+  const ICONS = {
+    receipt: '<path d="M5 3v18l2.5-1.5L10 21l2-1.5 2 1.5 2.5-1.5L19 21V3l-2.5 1.5L14 3l-2 1.5L10 3 7.5 4.5z"/><path d="M9 9h6M9 13h6"/>',
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+    bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    droplet: '<path d="M12 2.5s6 6.6 6 11.5a6 6 0 0 1-12 0c0-4.9 6-11.5 6-11.5z"/>',
+    flame: '<path d="M12 2c1 3.5 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5.5.3 2 1.2 3 2.3 3.2C11 8 11 5 12 2z"/>',
+    wifi: '<path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M12 19.5h.01"/>',
+    phone: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
+    trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m5 6 1 15h12l1-15"/><path d="M10 11v6M14 11v6"/>',
+    car: '<path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><path d="M3 12h18"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5"/>',
+    fuel: '<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h12"/><path d="M4 10h10"/><path d="M14 8h2a2 2 0 0 1 2 2v7a1.5 1.5 0 0 0 3 0V9l-3-3"/>',
+    shield: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+    health: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+    cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.2a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 7H6"/>',
+    utensils: '<path d="M7 2v9"/><path d="M4 2v5a3 3 0 0 0 6 0V2"/><path d="M7 11v11"/><path d="M17 22V2c-2.2 1.3-3 4-3 7v4h3"/>',
+    tv: '<rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 22h8"/><path d="m10 9 5 2.5-5 2.5z"/>',
+    music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/>',
+    bank: '<path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/>',
+    heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+    paw: '<circle cx="7" cy="10" r="1.8"/><circle cx="17" cy="10" r="1.8"/><circle cx="9.5" cy="5.5" r="1.8"/><circle cx="14.5" cy="5.5" r="1.8"/><path d="M12 12c-3 0-5 3.5-5 5.5S8.5 20 12 20s5-.5 5-2.5S15 12 12 12z"/>',
+    dumbbell: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
+    cap: '<path d="M2 9 12 4l10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
+    wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>',
+    ticket: '<path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M14 7v10"/>',
+    gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9"/><path d="M12 8v13"/><path d="M12 8C10 4 6.5 4 6.5 6.2S9 8 12 8c3 0 5.5-.4 5.5-1.8S14 4 12 8z"/>',
+    coins: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+    cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+    briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>'
+  };
+  const ICON_NAMES = { receipt: "Bill", home: "Housing", bolt: "Electric", droplet: "Water", flame: "Gas", wifi: "Internet", phone: "Phone", trash: "Trash", car: "Car", fuel: "Fuel", shield: "Insurance", health: "Health", cart: "Groceries", utensils: "Dining", tv: "Streaming", music: "Music", card: "Credit card", bank: "Loan", heart: "Family & giving", paw: "Pets", dumbbell: "Fitness", cap: "Education", wrench: "Repairs", user: "Personal", ticket: "Entertainment", gift: "Gifts", coins: "Savings", cash: "Paycheck", briefcase: "Work" };
+  // Checked in order against the entry's name, then its category.
+  const ICON_RULES = [
+    [/\b(fuel|gasoline|gas station|shell|exxon|chevron|sunoco|speedway)\b/, "fuel"],
+    [/\b(phone|cell|cellular|mobile|verizon|t-mobile|tmobile|at&t|sprint|cricket|mint mobile|visible)\b/, "phone"],
+    [/\b(internet|wifi|wi-fi|broadband|comcast|xfinity|spectrum|fios|starlink|cox|frontier|fiber)\b/, "wifi"],
+    [/\b(electric|electricity|power|energy|pg&e|duke|edison|coned)\b/, "bolt"],
+    [/\b(water|sewer)\b/, "droplet"],
+    [/\b(gas|natural gas|propane|heating oil)\b/, "flame"],
+    [/\b(trash|garbage|waste|recycling)\b/, "trash"],
+    [/\b(rent|mortgage|hoa|housing|apartment|lease|property tax|home)\b/, "home"],
+    [/\b(repair|repairs|maintenance|plumber|lawn|storage)\b/, "wrench"],
+    [/\b(insurance|geico|state farm|progressive|allstate|usaa|liberty mutual)\b/, "shield"],
+    [/\b(health|medical|doctor|dental|dentist|pharmacy|prescription|rx|hospital|clinic|therapy|vision|copay|hsa)\b/, "health"],
+    [/\b(car|auto|vehicle|truck|transport|transportation|uber|lyft|bus|transit|parking|toll|tolls|registration|dmv)\b/, "car"],
+    [/\b(netflix|hulu|disney|hbo|max|youtube|stream|streaming|tv|cable|paramount|peacock|subscription|subscriptions)\b/, "tv"],
+    [/\b(spotify|music|pandora|audible|apple music|tidal)\b/, "music"],
+    [/\b(grocery|groceries|food|walmart|costco|aldi|kroger|safeway|publix|amazon|target)\b/, "cart"],
+    [/\b(dining|restaurant|restaurants|takeout|doordash|ubereats|grubhub|coffee|starbucks)\b/, "utensils"],
+    [/\b(credit|card|visa|mastercard|amex|discover|debt)\b/, "card"],
+    [/\b(loan|loans|student|bank|finance|financing|affirm|klarna)\b/, "bank"],
+    [/\b(gym|fitness|planet fitness|peloton|yoga)\b/, "dumbbell"],
+    [/\b(school|tuition|education|college|course|books)\b/, "cap"],
+    [/\b(pet|pets|vet|dog|cat|chewy)\b/, "paw"],
+    [/\b(child|childcare|daycare|baby|babysitter|kids|church|tithe|donation|charity|family)\b/, "heart"],
+    [/\b(gift|gifts|birthday|christmas|holiday)\b/, "gift"],
+    [/\b(saving|savings|invest|investment|401k|ira|roth|emergency)\b/, "coins"],
+    [/\b(entertainment|movie|movies|concert|games|gaming|xbox|playstation|nintendo)\b/, "ticket"],
+    [/\b(personal|haircut|salon|barber|clothing|clothes)\b/, "user"],
+    [/\b(paycheck|salary|wage|wages|payroll|direct deposit|benefit|benefits|unemployment|social security|disability|refund|child support|pension)\b/, "cash"],
+    [/\b(job|work|side|freelance|gig|bonus|commission|tips)\b/, "briefcase"]
+  ];
+  function autoIcon(it) {
+    for (const src of [it.name, it.category]) {
+      const t = String(src || "").toLowerCase();
+      if (!t) continue;
+      for (const [re, ic] of ICON_RULES) if (re.test(t)) return ic;
+    }
+    return it.type === "income" ? "cash" : "receipt";
+  }
+  const iconFor = (it) => (it.icon && ICONS[it.icon]) ? it.icon : autoIcon(it);
+  function svgIcon(name) {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "ico"); s.setAttribute("aria-hidden", "true");
+    s.innerHTML = ICONS[name] || ICONS.receipt; // constant markup from ICONS only, never user data
+    return s;
+  }
+  const badge = (it, sm) => { const b = document.createElement("span"); b.className = "badge " + (it.type === "income" ? "in" : "out") + (sm ? " sm" : ""); b.append(svgIcon(iconFor(it))); return b; };
+
+  // ---------- Categories ----------
+  const CATS = {
+    expense: ["Housing", "Electric", "Water", "Gas", "Internet", "Phone", "Trash", "Transportation", "Fuel", "Insurance", "Health", "Groceries", "Dining", "Subscriptions", "Credit card", "Loans", "Childcare", "Pets", "Personal", "Entertainment", "Savings", "Other"],
+    income: ["Job", "Side work", "Benefits", "Other income"]
+  };
 
   const $ = (id) => document.getElementById(id);
   const fmt = (n, cents) => (n < 0 ? "−" : "") + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 });
@@ -487,7 +662,9 @@ input, select { font: 500 16px var(--f-body); color: var(--ink); background: var
     const first = dayNum(y, m, 1), last = dayNum(y, m, n);
     if (last < start) return [];
     let days = [];
-    if (it.freq === "weekly" || it.freq === "biweekly") {
+    if (it.freq === "once") {
+      if (y === sy && m === sm) days = [sd];
+    } else if (it.freq === "weekly" || it.freq === "biweekly") {
       const step = it.freq === "weekly" ? 7 : 14;
       let k = Math.max(0, Math.ceil((first - start) / step));
       for (let t = start + k * step; t <= last; t += step) days.push(t - first + 1);
@@ -622,7 +799,7 @@ input, select { font: 500 16px var(--f-body); color: var(--ink); background: var
 
     // list
     const box = $("rows"); box.replaceChildren();
-    if (!items.length) { box.append(el("p", { class: "empty", text: "No entries yet. Add your first paycheck above, then your bills." })); }
+    if (!items.length) { box.append(el("p", { class: "empty", text: "No entries yet. Tap + Add entry to add your paycheck, then your bills." })); }
     else box.append(el("div", { class: "list-head", "aria-hidden": "true" },
       el("span", { text: "Item" }), el("span", { text: "Schedule" }), el("span", { class: "r", text: "Amount" }),
       el("span", { class: "r", text: PERIOD_TH[period] }), el("span", { class: "r", text: "% inc." }), el("span")));
@@ -632,16 +809,18 @@ input, select { font: 500 16px var(--f-body); color: var(--ink); background: var
       [...list].sort((a, b) => yearly(b) - yearly(a)).forEach(it => {
         const s = parseDate(it.start);
         const next = nextDue(it);
-        const when = next ? `next ${fmtShort(next)}` : s ? "" : "no date set";
+        const once = it.freq === "once";
+        const when = once ? (s ? `on ${fmtShort(s)}` : "no date set") : next ? `next ${fmtShort(next)}` : s ? "" : "no date set";
         box.append(el("div", { class: "row" },
-          el("div", { class: "c-name" }, el("div", { class: "name" }, it.name, it.example ? el("span", { class: "tag", text: "sample" }) : null),
-            el("div", { class: "sub", text: [it.category, when].filter(Boolean).join(" · ") })),
+          el("div", { class: "c-name namewrap" }, badge(it), el("div", {}, el("div", { class: "name" }, it.name, it.example ? el("span", { class: "tag", text: "sample" }) : null),
+            el("div", { class: "sub", text: [it.category, when].filter(Boolean).join(" · ") }))),
           el("div", { class: "c-freq freq", text: FREQ_LABEL[it.freq] || it.freq }),
           el("div", { class: "c-amt r num" }, el("span", { class: "m-label", text: "" }), fmt(Number(it.amount), true)),
-          el("div", { class: "c-per r num " + cls }, money(yearly(it) / d), el("span", { class: "m-label foot", text: " " + PERIOD_WORD[period].replace("per ", "/") })),
-          el("div", { class: "c-pct r num foot", text: incY > 0 ? (yearly(it) / incY * 100).toFixed(1) + "%" : "" }),
+          once ? el("div", { class: "c-per r foot", text: "not averaged" })
+               : el("div", { class: "c-per r num " + cls }, money(yearly(it) / d), el("span", { class: "m-label foot", text: " " + PERIOD_WORD[period].replace("per ", "/") })),
+          el("div", { class: "c-pct r num foot", text: incY > 0 && !once ? (yearly(it) / incY * 100).toFixed(1) + "%" : "" }),
           readOnly ? el("span") : el("div", { class: "row-actions" },
-            on(el("button", { type: "button", class: "icon-btn", text: "Edit", "aria-label": "Edit " + it.name }), "click", () => startEdit(it.id)),
+            on(el("button", { type: "button", class: "icon-btn", text: "Edit", "aria-label": "Edit " + it.name }), "click", () => openEditor({ id: it.id })),
             on(el("button", { type: "button", class: "icon-btn del" + (pendingDelete === it.id ? " confirm" : ""), text: pendingDelete === it.id ? "Tap to confirm" : "Delete", "aria-label": "Delete " + it.name }), "click", () => askDelete(it.id)))));
       });
     };
@@ -664,27 +843,25 @@ input, select { font: 500 16px var(--f-body); color: var(--ink); background: var
       const dd = e.t - TODAY_N;
       up.append(el("div", { class: "up" },
         el("div", { class: "datechip" }, el("span", { text: MONTHS[e.m].slice(0, 3) }), el("b", { text: String(e.day) })),
-        el("div", {}, el("div", { class: "who" + (done ? " paid-done" : ""), text: e.it.name }),
+        el("div", {}, el("div", { class: "who" + (done ? " paid-done" : "") }, svgIcon(iconFor(e.it)), e.it.name),
           el("div", { class: "when", text: (dd === 0 ? "Today" : dd === 1 ? "Tomorrow" : `In ${dd} days`) + (done ? " · paid" : "") })),
         el("div", { class: "num " + (e.it.type === "income" ? "pos" : "neg"), text: (e.it.type === "income" ? "+" : "−") + fmt(Number(e.it.amount), true) })));
     });
 
     // categories
     const byCat = {};
-    exp.forEach(i => { const c = (i.category || "").trim() || "Uncategorized"; byCat[c] = (byCat[c] || 0) + yearly(i); });
+    const catIcon = {};
+    exp.filter(i => yearly(i) > 0).forEach(i => { const c = (i.category || "").trim() || "Uncategorized"; byCat[c] = (byCat[c] || 0) + yearly(i); catIcon[c] = catIcon[c] || (i.category ? autoIcon({ category: i.category, type: "expense" }) : "receipt"); });
     const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
     const cb = $("cats"); cb.replaceChildren();
     if (!cats.length) cb.append(el("p", { class: "foot", text: "Add a bill to see the breakdown." }));
     const max = cats.length ? cats[0][1] : 1;
     cats.forEach(([c, y]) => cb.append(el("div", { class: "cat-row" },
-      el("div", { class: "cat-top" }, el("b", { text: c }), el("span", { class: "num", text: money(y / d) })),
+      el("div", { class: "cat-top" }, el("b", {}, svgIcon(catIcon[c]), c), el("span", { class: "num", text: money(y / d) })),
       el("div", { class: "bar" }, el("span", { style: `width:${(y / max * 100).toFixed(1)}%;background:var(--expense)` })),
       el("span", { class: "cat-pct", text: `${expY ? Math.round(y / expY * 100) : 0}% of bills${incY ? ` · ${Math.round(y / incY * 100)}% of income` : ""}` }))));
 
-    const dl = $("cat-list"); dl.replaceChildren();
-    new Set(["Housing", "Utilities", "Transportation", "Food", "Insurance", "Debt", "Subscriptions", "Health", "Childcare", "Personal", "Job", "Side work", ...items.map(i => i.category).filter(Boolean)])
-      .forEach(c => dl.append(el("option", { value: c })));
-    $("entry-form").hidden = readOnly;
+    $("add-entry-btn").hidden = readOnly;
   }
   function nextDue(it) {
     const s = parseDate(it.start); if (!s) return null;
@@ -725,15 +902,20 @@ input, select { font: 500 16px var(--f-body); color: var(--ink); background: var
       const dayTotal = list.reduce((s, e) => s + (e.it.type === "income" ? 1 : -1) * Number(e.it.amount), 0);
       const label = `${MONTHS[m]} ${d}` + (list.length ? `: ${list.map(e => `${e.it.name} ${fmt(Number(e.it.amount), true)}`).join(", ")}` : ", nothing due");
       const cell = el("button", { type: "button", class: "day" + (isToday ? " today" : "") + (selDay === d ? " sel" : ""), "aria-label": label },
-        el("span", { class: "dn" }, el("b", { text: String(d) }), list.length ? el("span", { class: "num " + (dayTotal >= 0 ? "pos" : "neg"), text: "" }) : null));
+        el("span", { class: "dn" }, el("b", { text: String(d) })));
       list.slice(0, 3).forEach(e => {
         const done = e.it.type === "expense" && isPaid(e.it, y, m, d);
         cell.append(el("span", { class: "chip " + (e.it.type === "income" ? "in" : "out") + (done ? " done" : ""), title: `${e.it.name} ${fmt(Number(e.it.amount), true)}` },
-          el("span", { class: "amt", text: money(Number(e.it.amount)) }), " " + e.it.name));
+          svgIcon(iconFor(e.it)), el("span", { class: "nm" }, el("span", { class: "amt", text: money(Number(e.it.amount)) }), " " + e.it.name)));
       });
       if (list.length > 3) cell.append(el("span", { class: "more", text: `+${list.length - 3} more` }));
-      if (list.length) cell.append(el("span", { class: "dots" }, ...list.slice(0, 6).map(e => el("i", { style: `background:var(--${e.it.type === "income" ? "income" : "expense"})` }))));
-      on(cell, "click", () => { selDay = d; renderCalendar(); const t = $("ag-" + d); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); });
+      if (list.length) {
+        const mini = el("span", { class: "mini" });
+        list.slice(0, list.length > 4 ? 3 : 4).forEach(e => { const ic = svgIcon(iconFor(e.it)); ic.classList.add(e.it.type === "income" ? "in" : "out"); if (e.it.type === "expense" && isPaid(e.it, y, m, d)) ic.classList.add("done"); mini.append(ic); });
+        if (list.length > 4) mini.append(el("b", { text: "+" + (list.length - 3) }));
+        cell.append(mini);
+      } else if (!readOnly) cell.append(el("span", { class: "add-hint", text: "+ Add" }));
+      on(cell, "click", () => openDay(y, m, d));
       g.append(cell);
     }
     const trail = (7 - (lead + n) % 7) % 7;
@@ -741,7 +923,7 @@ input, select { font: 500 16px var(--f-body); color: var(--ink); background: var
 
     // agenda
     const ag = $("agenda"); ag.replaceChildren();
-    if (!evs.length) ag.append(el("p", { class: "empty", text: items.length ? "Nothing scheduled this month. Make sure your entries have a due date." : "Add paychecks and bills on the Overview to fill the calendar." }));
+    if (!evs.length) ag.append(el("p", { class: "empty", text: items.length ? "Nothing scheduled this month. Make sure your entries have a due date." : "Tap a day in the calendar to add your first bill or paycheck." }));
     Object.keys(byDay).map(Number).sort((a, b) => a - b).forEach(d => {
       const wd = DOW[new Date(Date.UTC(y, m, d)).getUTCDay()];
       const block = el("div", { class: "ag-day" + (selDay === d ? " sel" : ""), id: "ag-" + d }, el("div", { class: "ag-date", text: `${wd}, ${MONTHS[m].slice(0, 3)} ${d}` }));
@@ -750,12 +932,13 @@ input, select { font: 500 16px var(--f-body); color: var(--ink); background: var
         const done = isBill && isPaid(e.it, y, m, d);
         let lead;
         if (isBill && !readOnly) {
-          lead = el("input", { type: "checkbox", class: "check", id: "pd-" + e.it.id + "-" + d, "aria-label": `Mark ${e.it.name} on ${MONTHS[m]} ${d} as paid`, checked: done || null });
+          lead = el("input", { type: "checkbox", class: "check", id: "ag-pd-" + e.it.id + "-" + d, "aria-label": `Mark ${e.it.name} on ${MONTHS[m]} ${d} as paid`, checked: done || null });
           on(lead, "change", () => togglePaid(e.it, y, m, d, lead.checked));
         } else lead = el("span", { class: "spacer" });
-        block.append(el("div", { class: "ag-item" }, lead,
+        block.append(el("div", { class: "ag-item" }, lead, badge(e.it, true),
           el("div", {}, el("div", { class: "who" + (done ? " paid-done" : ""), text: e.it.name }), el("div", { class: "sub", text: [isBill ? (done ? "Paid" : "Bill") : "Income", e.it.category, FREQ_LABEL[e.it.freq]].filter(Boolean).join(" · ") })),
-          el("div", { class: "num " + (isBill ? "neg" : "pos"), text: (isBill ? "−" : "+") + fmt(Number(e.it.amount), true) })));
+          el("div", { class: "num " + (isBill ? "neg" : "pos"), text: (isBill ? "−" : "+") + fmt(Number(e.it.amount), true) }),
+          readOnly ? el("span") : on(el("button", { type: "button", class: "icon-btn", text: "Edit", "aria-label": "Edit " + e.it.name }), "click", () => openEditor({ id: e.it.id }))));
       });
       ag.append(block);
     });
@@ -840,6 +1023,7 @@ input, select { font: 500 16px var(--f-body); color: var(--ink); background: var
     if (view === "calendar") renderCalendar();
     if (view === "goals") renderGoals();
     if (view === "settings") renderSettings();
+    if ($("day-dlg").open) renderDay();
   }
 
   // ---------- Settings ----------
@@ -917,47 +1101,182 @@ input, select { font: 500 16px var(--f-body); color: var(--ink); background: var
   }
   window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
 
-  // ---------- Entry form ----------
-  function setType(t) {
+  // ---------- Entry editor (dialog) ----------
+  const iso = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
+  let formIcon = ""; // "" = automatic
+  let pendingDlgDelete = false;
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2400);
+  }
+  function fillCategories(selected) {
+    const sel = $("f-cat"); sel.replaceChildren();
+    const base = CATS[formType];
+    sel.append(el("option", { value: "", text: "None" }));
+    base.forEach(c => sel.append(el("option", { value: c, text: c })));
+    const mine = [...new Set(items.filter(i => i.type === formType).map(i => (i.category || "").trim()).filter(c => c && !base.includes(c)))].sort();
+    if (selected && !base.includes(selected) && !mine.includes(selected)) mine.push(selected);
+    if (mine.length) { const g = el("optgroup", { label: "Your categories" }); mine.forEach(c => g.append(el("option", { value: c, text: c }))); sel.append(g); }
+    sel.append(el("option", { value: "__custom", text: "Custom…" }));
+    sel.value = selected || "";
+    $("f-cat-custom-wrap").hidden = true;
+  }
+  function currentCategory() {
+    const v = $("f-cat").value;
+    return v === "__custom" ? $("f-cat-custom").value.trim() : v;
+  }
+  function draftItem() { return { name: $("f-name").value.trim(), category: currentCategory(), type: formType, icon: formIcon }; }
+  function updateIconPreview() {
+    const it = draftItem();
+    const pv = $("f-icon-preview"); pv.className = "badge " + (formType === "income" ? "in" : "out"); pv.replaceChildren(svgIcon(iconFor(it)));
+    $("f-icon-label").textContent = formIcon ? `${ICON_NAMES[formIcon]} icon` : `${ICON_NAMES[autoIcon(it)]} icon, matched from the ${it.name || it.category ? "name and category" : "type"}`;
+    $("f-icon-grid").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.icon || "") === formIcon)));
+  }
+  (function buildIconGrid() {
+    const g = $("f-icon-grid");
+    g.append(on(el("button", { type: "button", class: "auto", "data-icon": "", title: "Pick automatically", "aria-label": "Pick automatically", text: "AUTO" }), "click", () => { formIcon = ""; updateIconPreview(); }));
+    Object.keys(ICONS).forEach(k => {
+      const b = el("button", { type: "button", "data-icon": k, title: ICON_NAMES[k], "aria-label": ICON_NAMES[k] });
+      b.append(svgIcon(k));
+      g.append(on(b, "click", () => { formIcon = k; updateIconPreview(); }));
+    });
+  })();
+  on($("f-icon-toggle"), "click", () => {
+    const open = $("f-icon-grid").hidden;
+    $("f-icon-grid").hidden = !open; $("f-icon-toggle").setAttribute("aria-expanded", String(open));
+    $("f-icon-toggle").textContent = open ? "Done" : "Change";
+  });
+  function setDateLabel() {
+    $("f-start-l").textContent = $("f-freq").value === "once" ? "Date" : formType === "income" ? "Next pay date" : "Next due date";
+  }
+  function setType(t, keepCat) {
+    const cat = keepCat ? currentCategory() : "";
     formType = t;
     document.querySelectorAll("#f-type button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
-    $("f-cat").placeholder = t === "income" ? "Job, Side work…" : "Housing";
-    $("f-start-l").textContent = t === "income" ? "Next pay date" : "Next due date";
+    $("f-name").placeholder = t === "income" ? "Paycheck, Side job…" : "Rent, Electric, Phone…";
+    fillCategories(CATS[t].includes(cat) ? cat : "");
+    setDateLabel(); updateIconPreview();
   }
-  document.querySelectorAll("#f-type button").forEach(b => on(b, "click", () => setType(b.dataset.t)));
+  document.querySelectorAll("#f-type button").forEach(b => on(b, "click", () => setType(b.dataset.t, true)));
+  on($("f-freq"), "change", setDateLabel);
+  on($("f-cat"), "change", () => {
+    const custom = $("f-cat").value === "__custom";
+    $("f-cat-custom-wrap").hidden = !custom;
+    if (custom) $("f-cat-custom").focus();
+    updateIconPreview();
+  });
+  on($("f-cat-custom"), "input", updateIconPreview);
+  on($("f-name"), "input", updateIconPreview);
+
   function resetForm() {
-    editingId = null; $("entry-form").reset(); $("f-freq").value = "monthly"; setType("expense");
-    $("submit-btn").textContent = "Add entry"; $("cancel-edit").hidden = true; $("form-msg").textContent = "";
+    editingId = null; pendingDlgDelete = false; formIcon = "";
+    $("entry-form").reset(); $("f-freq").value = "monthly";
+    $("f-icon-grid").hidden = true; $("f-icon-toggle").textContent = "Change"; $("f-icon-toggle").setAttribute("aria-expanded", "false");
+    $("form-msg").textContent = ""; $("form-msg").style.color = "";
+    $("f-delete").hidden = true; $("f-delete").textContent = "Delete"; $("f-delete").classList.remove("confirm");
+    setType("expense");
   }
-  function startEdit(id) {
-    const it = items.find(i => i.id === id); if (!it) return;
-    editingId = id;
-    $("f-name").value = it.name; $("f-amount").value = it.amount; $("f-freq").value = it.freq;
-    $("f-cat").value = it.category || ""; $("f-start").value = it.start || "";
-    setType(it.type);
-    $("submit-btn").textContent = "Save changes"; $("cancel-edit").hidden = false; $("form-msg").textContent = "";
-    $("entry-form").scrollIntoView({ behavior: "smooth", block: "center" });
-    $("f-name").focus({ preventScroll: true });
+  function openEditor({ id = null, date = null, type = null } = {}) {
+    if (readOnly) return;
+    resetForm();
+    const it = id ? items.find(i => i.id === id) : null;
+    if (it) {
+      editingId = id;
+      setType(it.type);
+      $("f-name").value = it.name; $("f-amount").value = it.amount; $("f-freq").value = PER_YEAR[it.freq] !== undefined ? it.freq : "monthly";
+      $("f-start").value = it.start || "";
+      fillCategories((it.category || "").trim());
+      formIcon = it.icon && ICONS[it.icon] ? it.icon : "";
+      $("f-delete").hidden = false;
+    } else {
+      if (type) setType(type);
+      if (date) $("f-start").value = date;
+    }
+    setDateLabel(); updateIconPreview();
+    $("entry-dlg-title").textContent = it ? "Edit entry" : date ? `Add on ${fmtShort(parseDate(date))}` : "Add entry";
+    $("submit-btn").textContent = it ? "Save changes" : "Add entry";
+    $("entry-dlg").showModal();
+    if (window.matchMedia("(pointer: fine)").matches) $("f-name").focus(); else $("entry-dlg").focus();
   }
-  on($("cancel-edit"), "click", resetForm);
+  on($("add-entry-btn"), "click", () => openEditor());
   on($("entry-form"), "submit", async (e) => {
     e.preventDefault();
+    const msg = (t, elFocus) => { $("form-msg").style.color = ""; $("form-msg").textContent = t; if (elFocus) elFocus.focus(); };
     const name = $("f-name").value.trim();
     const amount = Math.round(parseFloat($("f-amount").value) * 100) / 100;
-    if (!name) { $("form-msg").textContent = "Give the entry a name."; $("f-name").focus(); return; }
-    if (!(amount >= 0)) { $("form-msg").textContent = "Enter an amount, like 1250.00."; $("f-amount").focus(); return; }
+    const freq = $("f-freq").value;
+    if (!name) return msg("Give the entry a name.", $("f-name"));
+    if (!(amount >= 0)) return msg("Enter an amount, like 1250.00.", $("f-amount"));
+    if (freq === "once" && !$("f-start").value) return msg("Pick the date for this one-time entry.", $("f-start"));
+    if ($("f-cat").value === "__custom" && !currentCategory()) return msg("Type a category name, or pick one from the list.", $("f-cat-custom"));
     const prev = items.find(i => i.id === editingId);
-    const data = { name, type: formType, amount, freq: $("f-freq").value, category: $("f-cat").value.trim(), start: $("f-start").value || "", createdAt: prev?.createdAt || Date.now(), updatedAt: Date.now() };
+    const data = { name, type: formType, amount, freq, category: currentCategory(), icon: formIcon, start: $("f-start").value || "", createdAt: prev?.createdAt || Date.now(), updatedAt: Date.now() };
     const id = editingId || ("i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
     const ok = await write("budget", id, data);
-    if (ok) { resetForm(); $("form-msg").style.color = "var(--income)"; $("form-msg").textContent = prev ? "Saved." : `Added ${name}.`; setTimeout(() => { $("form-msg").textContent = ""; $("form-msg").style.color = ""; }, 2500); }
-    $("f-name").focus({ preventScroll: true });
+    if (ok) { $("entry-dlg").close(); toast(prev ? `Saved ${name}` : `Added ${name}`); }
+  });
+  on($("f-delete"), "click", () => {
+    if (!editingId) return;
+    if (!pendingDlgDelete) { pendingDlgDelete = true; $("f-delete").textContent = "Tap again to delete"; $("f-delete").classList.add("confirm"); return; }
+    const it = items.find(i => i.id === editingId);
+    remove("budget", editingId); $("entry-dlg").close(); toast(`Deleted ${it ? it.name : "entry"}`);
   });
   function askDelete(id) {
-    if (pendingDelete === id) { pendingDelete = null; if (editingId === id) resetForm(); remove("budget", id); return; }
+    if (pendingDelete === id) { pendingDelete = null; remove("budget", id); return; }
     pendingDelete = id; render();
     setTimeout(() => { if (pendingDelete === id) { pendingDelete = null; render(); } }, 4000);
   }
+
+  // ---------- Day view (dialog) ----------
+  let dayOpen = null;
+  function openDay(y, m, d) {
+    dayOpen = { y, m, d }; selDay = d;
+    renderCalendar(); renderDay();
+    if (!$("day-dlg").open) $("day-dlg").showModal();
+  }
+  function renderDay() {
+    if (!dayOpen) return;
+    const { y, m, d } = dayOpen;
+    const wd = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date(Date.UTC(y, m, d)).getUTCDay()];
+    $("day-dlg-title").textContent = `${wd}, ${MONTHS[m]} ${d}`;
+    const t = dayNum(y, m, d) - TODAY_N;
+    $("day-dlg-sub").textContent = (t === 0 ? "Today" : t === 1 ? "Tomorrow" : t === -1 ? "Yesterday" : t > 0 ? `In ${t} days` : `${-t} days ago`) + (y !== TODAY[0] ? ` · ${y}` : "");
+    const list = monthEvents(y, m).filter(e => e.day === d);
+    const box = $("day-list"); box.replaceChildren();
+    if (!list.length) box.append(el("p", { class: "empty", text: "Nothing due on this day." }));
+    else {
+      const inT = list.filter(e => e.it.type === "income").reduce((s, e) => s + Number(e.it.amount), 0);
+      const outT = list.filter(e => e.it.type === "expense").reduce((s, e) => s + Number(e.it.amount), 0);
+      box.append(el("div", { class: "day-sum" },
+        inT ? el("span", {}, "In ", el("b", { class: "pos", text: fmt(inT, true) })) : null,
+        outT ? el("span", {}, "Out ", el("b", { class: "neg", text: fmt(outT, true) })) : null));
+    }
+    list.forEach(e => {
+      const isBill = e.it.type === "expense";
+      const done = isBill && isPaid(e.it, y, m, d);
+      let lead;
+      if (isBill && !readOnly) {
+        lead = el("input", { type: "checkbox", class: "check", id: "day-pd-" + e.it.id, "aria-label": `Mark ${e.it.name} as paid`, checked: done || null });
+        on(lead, "change", () => togglePaid(e.it, y, m, d, lead.checked));
+      } else lead = el("span");
+      box.append(el("div", { class: "day-item" }, lead, badge(e.it),
+        el("div", {}, el("div", { class: "who" + (done ? " paid-done" : ""), text: e.it.name }),
+          el("div", { class: "sub", text: [isBill ? (done ? "Paid" : "Bill") : "Income", e.it.category, FREQ_LABEL[e.it.freq]].filter(Boolean).join(" · ") })),
+        el("div", { class: "num " + (isBill ? "neg" : "pos"), text: (isBill ? "−" : "+") + fmt(Number(e.it.amount), true) }),
+        readOnly ? el("span") : on(el("button", { type: "button", class: "icon-btn", text: "Edit", "aria-label": "Edit " + e.it.name }), "click", () => openEditor({ id: e.it.id }))));
+    });
+    $("day-add-bill").hidden = $("day-add-income").hidden = readOnly;
+  }
+  on($("day-add-bill"), "click", () => dayOpen && openEditor({ date: iso(dayOpen.y, dayOpen.m, dayOpen.d), type: "expense" }));
+  on($("day-add-income"), "click", () => dayOpen && openEditor({ date: iso(dayOpen.y, dayOpen.m, dayOpen.d), type: "income" }));
+  on($("day-dlg"), "close", () => { dayOpen = null; });
+  on($("cal-add"), "click", () => {
+    const d = selDay && selDay <= daysIn(calY, calM) ? selDay : (calY === TODAY[0] && calM === TODAY[1] ? TODAY[2] : 1);
+    openEditor({ date: iso(calY, calM, d) });
+  });
+  // Close buttons and backdrop taps
+  document.querySelectorAll("dialog [data-close]").forEach(b => on(b, "click", () => b.closest("dialog").close()));
+  document.querySelectorAll("dialog.sheet").forEach(dlg => on(dlg, "click", (e) => { if (e.target === dlg) dlg.close(); }));
   function askDeleteGoal(id) {
     if (pendingGoalDelete === id) { pendingGoalDelete = null; remove("goals", id); return; }
     pendingGoalDelete = id; render();
@@ -1117,7 +1436,25 @@ input, select { font: 500 16px var(--f-body); color: var(--ink); background: var
   document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
   setInterval(tick, 60000);
 
-  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  // ---------- App updates ----------
+  let waitingSW = null;
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    const hadController = !!navigator.serviceWorker.controller;
+    const showUpdate = (w) => { if (!navigator.serviceWorker.controller) return; waitingSW = w; $("update-bar").hidden = false; };
+    navigator.serviceWorker.register("sw.js").then((reg) => {
+      if (reg.waiting) showUpdate(reg.waiting);
+      reg.addEventListener("updatefound", () => {
+        const nw = reg.installing; if (!nw) return;
+        nw.addEventListener("statechange", () => { if (nw.state === "installed") showUpdate(nw); });
+      });
+      const check = () => reg.update().catch(() => {});
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+      setInterval(check, 30 * 60 * 1000);
+    }).catch(() => {});
+    let reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (!hadController || reloading) return; reloading = true; location.reload(); });
+  }
+  on($("update-btn"), "click", () => { $("update-btn").disabled = true; if (waitingSW) waitingSW.postMessage("skip-waiting"); else location.reload(); });
 })();
 </script>
 </body>

@@ -1,6 +1,6 @@
 // Offline support: keeps the app's files cached so it opens without a connection.
 // Bump VERSION whenever you upload changed files so devices pick up the new copy.
-const VERSION = "pp-v2";
+const VERSION = "pp-v3";
 const SHELL = [
   "./", "index.html", "config.js", "manifest.webmanifest",
   "icon-192.png", "icon-512.png", "maskable-512.png", "apple-touch-icon.png", "favicon-32.png",
@@ -10,8 +10,10 @@ const SHELL = [
 ];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
+  // Wait to take over until the app's "Reload" button asks, so an open app never changes under you.
+  e.waitUntil(caches.open(VERSION).then(c => Promise.all(SHELL.map(u => c.add(u, { cache: "reload" }).catch(() => {})))));
 });
+self.addEventListener("message", (e) => { if (e.data === "skip-waiting") self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
