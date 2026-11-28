@@ -19,7 +19,7 @@ const CONFIG = {
   PLANNER_USER_ID: "",
 
   // People who forward you bills. Every email from them is checked.
-  // Example: ["mom@gmail.com"]
+  // Example: ["family.member@gmail.com", "roommate@outlook.com"]
   FORWARDERS: [],
 
   // How far back to look. 14 days catches anything missed while offline.

@@ -67,7 +67,7 @@ A small script in your own Gmail checks for bill emails every 3 hours. It reads 
 **Privacy:** the script runs inside your Google account. It never stores passwords, and it sends only the company name, amount, due date and subject line to your own Firebase database.
 
 **How it finds bills:**
-- It searches emails from the last 14 days that use bill wording ("amount due", "payment due", "your bill is ready" and similar), plus every email from people you list as forwarders (your mom).
+- It searches emails from the last 14 days that use bill wording ("amount due", "payment due", "your bill is ready" and similar), plus every email from anyone you list as a forwarder (a family member, partner or roommate who sends bills on to you).
 - It also checks senders you've already approved, so it gets better as you use it.
 - It unwraps forwarded emails to find the real company, and skips payment receipts, shipping notices and anything without a dollar amount.
 - Each email is checked once. It gets a Gmail label, **Paycheck Planner/Checked**.
@@ -83,7 +83,7 @@ A small script in your own Gmail checks for bill emails every 3 hours. It reads 
    - Replace its contents with `gmail-bill-finder/appsscript.json` from GitHub.
 5. **Fill in your settings** at the top of `Code.gs`:
    - `PLANNER_USER_ID: "paste your account ID here",`
-   - `FORWARDERS: ["your.moms.email@gmail.com"],`
+   - `FORWARDERS: ["forwarder@example.com"],` (the email addresses of anyone who forwards bills to you; leave as `[]` if no one does)
 
    Click **Save** (the disk icon).
 6. **Run it once.** In the toolbar, pick **setup** from the function dropdown and click **Run**.
