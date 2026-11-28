@@ -258,6 +258,21 @@ dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
 .ag-item { grid-template-columns: 22px auto minmax(0, 1fr) auto auto; }
 .ag-item .icon-btn { padding: 4px 6px; }
 
+/* Inbox of bills found in email */
+.inbox { border-color: var(--warn); box-shadow: inset 4px 0 0 var(--warn); }
+.inbox-list { display: grid; gap: 10px; }
+.found { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 12px; align-items: start; padding: 12px; border-radius: 10px; background: var(--bg); }
+.found .who { font-weight: 700; overflow-wrap: anywhere; }
+.found .sub { font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
+.found .amt { font-family: var(--f-num); font-weight: 600; color: var(--expense); text-align: right; white-space: nowrap; }
+.found .due { font-size: 0.8rem; color: var(--muted); text-align: right; white-space: nowrap; }
+.found .acts { grid-column: 2 / -1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.found .acts select { width: auto; max-width: 100%; flex: 1 1 180px; padding-block: 6px; }
+.found .acts a { font-size: 0.8rem; color: var(--muted); }
+.idbox { display: flex; gap: 8px; align-items: center; }
+.idbox code { font-family: var(--f-num); font-size: 0.82rem; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: all; }
+@media (max-width: 620px) { .found .acts { grid-column: 1 / -1; } }
+
 /* Update bar + toast */
 .update-bar, .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 30; background: var(--ink); color: var(--bg); border-radius: 12px; padding: 10px 12px 10px 16px; display: flex; gap: 12px; align-items: center; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); font-size: 0.9rem; width: max-content; max-width: calc(100vw - 32px); }
 .toast { padding: 10px 16px; pointer-events: none; }
@@ -324,6 +339,10 @@ dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
 
 <main class="inner">
   <div id="notices" style="display:grid;gap:10px"></div>
+  <section class="panel inbox" id="inbox-box" aria-labelledby="inbox-h" hidden>
+    <div class="panel-head"><h2 id="inbox-h">New bills found</h2><span class="foot">From your email. Nothing changes until you tap Apply.</span></div>
+    <div class="inbox-list" id="inbox-list"></div>
+  </section>
 
   <!-- OVERVIEW -->
   <section id="view-overview" style="display:grid;gap:20px">
@@ -433,6 +452,10 @@ dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
         <input type="file" id="import-file" accept="application/json,.json" hidden>
       </div>
       <span class="msg" id="bk-msg" role="status"></span>
+    </section>
+    <section class="panel" aria-labelledby="mail-h">
+      <h2 id="mail-h">Email bill finder</h2>
+      <div id="mail-info" style="display:grid;gap:10px"></div>
     </section>
     <section class="panel" aria-labelledby="inst-h">
       <h2 id="inst-h">Install</h2>
@@ -677,12 +700,23 @@ dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
       const diff = (y * 12 + m) - (sy * 12 + sm);
       if (diff >= 0 && diff % step === 0) days = [Math.min(sd, n)];
     }
-    return days.filter(d => dayNum(y, m, d) >= start);
+    // A bill confirmed from an email can move that one month's due date.
+    const ov = monthOverride(it, y, m);
+    if (ov && ov.day && days.length === 1 && SINGLE[it.freq]) days = [Math.min(Math.max(1, ov.day), n)];
+    return days.filter(d => dayNum(y, m, d) >= start || (ov && ov.day));
+  }
+  const SINGLE = { monthly: 1, quarterly: 1, semiannual: 1, yearly: 1, once: 1 };
+  const monthKey = (y, m) => `${y}-${pad(m + 1)}`;
+  const monthOverride = (it, y, m) => (it.overrides && typeof it.overrides === "object") ? it.overrides[monthKey(y, m)] : null;
+  /** Amount for one occurrence: that month's confirmed amount if there is one, else the usual amount. */
+  function occAmount(it, y, m) {
+    const ov = SINGLE[it.freq] ? monthOverride(it, y, m) : null;
+    return ov && typeof ov.amount === "number" ? ov.amount : (Number(it.amount) || 0);
   }
   /** All occurrences in month as [{day, it}] sorted. */
   function monthEvents(y, m) {
     const out = [];
-    for (const it of items) for (const d of occurrences(it, y, m)) out.push({ day: d, it });
+    for (const it of items) for (const d of occurrences(it, y, m)) out.push({ day: d, it, amt: occAmount(it, y, m) });
     out.sort((a, b) => a.day - b.day || (a.it.type === "income" ? -1 : 1) - (b.it.type === "income" ? -1 : 1) || b.it.amount - a.it.amount);
     return out;
   }
@@ -702,6 +736,7 @@ dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
   let readOnly = false;
   let mode = "local"; // local | cloud | signin | loading
   let auth = null, currentUser = null, syncConfigured = false;
+  let inbox = [], mailMeta = null;
 
   try { const p = localStorage.getItem("pp-period"); if (PERIOD_DIV[p]) period = p; } catch (e) {}
 
@@ -845,7 +880,7 @@ dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
         el("div", { class: "datechip" }, el("span", { text: MONTHS[e.m].slice(0, 3) }), el("b", { text: String(e.day) })),
         el("div", {}, el("div", { class: "who" + (done ? " paid-done" : "") }, svgIcon(iconFor(e.it)), e.it.name),
           el("div", { class: "when", text: (dd === 0 ? "Today" : dd === 1 ? "Tomorrow" : `In ${dd} days`) + (done ? " · paid" : "") })),
-        el("div", { class: "num " + (e.it.type === "income" ? "pos" : "neg"), text: (e.it.type === "income" ? "+" : "−") + fmt(Number(e.it.amount), true) })));
+        el("div", { class: "num " + (e.it.type === "income" ? "pos" : "neg"), text: (e.it.type === "income" ? "+" : "−") + fmt(e.amt, true) })));
     });
 
     // categories
@@ -883,9 +918,9 @@ dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
     const evs = monthEvents(y, m);
     const byDay = {};
     evs.forEach(e => (byDay[e.day] = byDay[e.day] || []).push(e));
-    const inT = evs.filter(e => e.it.type === "income").reduce((s, e) => s + Number(e.it.amount), 0);
-    const outT = evs.filter(e => e.it.type === "expense").reduce((s, e) => s + Number(e.it.amount), 0);
-    const outPaid = evs.filter(e => e.it.type === "expense" && isPaid(e.it, y, m, e.day)).reduce((s, e) => s + Number(e.it.amount), 0);
+    const inT = evs.filter(e => e.it.type === "income").reduce((s, e) => s + e.amt, 0);
+    const outT = evs.filter(e => e.it.type === "expense").reduce((s, e) => s + e.amt, 0);
+    const outPaid = evs.filter(e => e.it.type === "expense" && isPaid(e.it, y, m, e.day)).reduce((s, e) => s + e.amt, 0);
     const tt = $("cal-totals"); tt.replaceChildren(
       el("span", {}, "In ", el("b", { class: "pos", text: money(inT) })),
       el("span", {}, "Out ", el("b", { class: "neg", text: money(outT) })),
@@ -899,14 +934,14 @@ dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
     for (let d = 1; d <= n; d++) {
       const list = byDay[d] || [];
       const isToday = y === TODAY[0] && m === TODAY[1] && d === TODAY[2];
-      const dayTotal = list.reduce((s, e) => s + (e.it.type === "income" ? 1 : -1) * Number(e.it.amount), 0);
-      const label = `${MONTHS[m]} ${d}` + (list.length ? `: ${list.map(e => `${e.it.name} ${fmt(Number(e.it.amount), true)}`).join(", ")}` : ", nothing due");
+      const dayTotal = list.reduce((s, e) => s + (e.it.type === "income" ? 1 : -1) * e.amt, 0);
+      const label = `${MONTHS[m]} ${d}` + (list.length ? `: ${list.map(e => `${e.it.name} ${fmt(e.amt, true)}`).join(", ")}` : ", nothing due");
       const cell = el("button", { type: "button", class: "day" + (isToday ? " today" : "") + (selDay === d ? " sel" : ""), "aria-label": label },
         el("span", { class: "dn" }, el("b", { text: String(d) })));
       list.slice(0, 3).forEach(e => {
         const done = e.it.type === "expense" && isPaid(e.it, y, m, d);
-        cell.append(el("span", { class: "chip " + (e.it.type === "income" ? "in" : "out") + (done ? " done" : ""), title: `${e.it.name} ${fmt(Number(e.it.amount), true)}` },
-          svgIcon(iconFor(e.it)), el("span", { class: "nm" }, el("span", { class: "amt", text: money(Number(e.it.amount)) }), " " + e.it.name)));
+        cell.append(el("span", { class: "chip " + (e.it.type === "income" ? "in" : "out") + (done ? " done" : ""), title: `${e.it.name} ${fmt(e.amt, true)}` },
+          svgIcon(iconFor(e.it)), el("span", { class: "nm" }, el("span", { class: "amt", text: money(e.amt) }), " " + e.it.name)));
       });
       if (list.length > 3) cell.append(el("span", { class: "more", text: `+${list.length - 3} more` }));
       if (list.length) {
@@ -937,7 +972,7 @@ dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
         } else lead = el("span", { class: "spacer" });
         block.append(el("div", { class: "ag-item" }, lead, badge(e.it, true),
           el("div", {}, el("div", { class: "who" + (done ? " paid-done" : ""), text: e.it.name }), el("div", { class: "sub", text: [isBill ? (done ? "Paid" : "Bill") : "Income", e.it.category, FREQ_LABEL[e.it.freq]].filter(Boolean).join(" · ") })),
-          el("div", { class: "num " + (isBill ? "neg" : "pos"), text: (isBill ? "−" : "+") + fmt(Number(e.it.amount), true) }),
+          el("div", { class: "num " + (isBill ? "neg" : "pos"), text: (isBill ? "−" : "+") + fmt(e.amt, true) }),
           readOnly ? el("span") : on(el("button", { type: "button", class: "icon-btn", text: "Edit", "aria-label": "Edit " + e.it.name }), "click", () => openEditor({ id: e.it.id }))));
       });
       ag.append(block);
@@ -948,7 +983,7 @@ dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
     let extra = [];
     for (let k = 0; k < 12; k++) {
       const ev = monthEvents(y, k);
-      const net = ev.reduce((s, e) => s + (e.it.type === "income" ? 1 : -1) * Number(e.it.amount), 0);
+      const net = ev.reduce((s, e) => s + (e.it.type === "income" ? 1 : -1) * e.amt, 0);
       const three = items.some(i => i.type === "income" && i.freq === "biweekly" && occurrences(i, y, k).length >= 3);
       if (three) extra.push(MONTHS[k]);
       yr.append(on(el("button", { type: "button", class: "ym" + (k === m ? " cur" : ""), "aria-label": `${MONTHS[k]} ${y}: ${money(net)} left over${three ? ", third paycheck" : ""}` },
@@ -1022,8 +1057,9 @@ dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
     if (view === "overview") renderOverview();
     if (view === "calendar") renderCalendar();
     if (view === "goals") renderGoals();
-    if (view === "settings") renderSettings();
+    if (view === "settings") { renderSettings(); renderMailSettings(); }
     if ($("day-dlg").open) renderDay();
+    renderInbox();
   }
 
   // ---------- Settings ----------
@@ -1176,9 +1212,11 @@ dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
     $("f-delete").hidden = true; $("f-delete").textContent = "Delete"; $("f-delete").classList.remove("confirm");
     setType("expense");
   }
-  function openEditor({ id = null, date = null, type = null } = {}) {
+  let editorExtra = null, editorOnSaved = null;
+  function openEditor({ id = null, date = null, type = null, prefill = null, onSaved = null } = {}) {
     if (readOnly) return;
     resetForm();
+    editorExtra = prefill && prefill.extra ? prefill.extra : null; editorOnSaved = onSaved;
     const it = id ? items.find(i => i.id === id) : null;
     if (it) {
       editingId = id;
@@ -1191,6 +1229,13 @@ dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
     } else {
       if (type) setType(type);
       if (date) $("f-start").value = date;
+      if (prefill) {
+        if (prefill.type) setType(prefill.type);
+        $("f-name").value = prefill.name || ""; if (prefill.amount != null) $("f-amount").value = prefill.amount;
+        if (prefill.start) $("f-start").value = prefill.start;
+        const guess = { bolt: "Electric", droplet: "Water", flame: "Gas", wifi: "Internet", phone: "Phone", trash: "Trash", home: "Housing", shield: "Insurance", health: "Health", car: "Transportation", fuel: "Fuel", card: "Credit card", bank: "Loans", tv: "Subscriptions", music: "Subscriptions", cart: "Groceries", utensils: "Dining" }[autoIcon({ name: (prefill.name || "") + " " + (prefill.hint || ""), type: "expense" })];
+        if (guess) fillCategories(guess);
+      }
     }
     setDateLabel(); updateIconPreview();
     $("entry-dlg-title").textContent = it ? "Edit entry" : date ? `Add on ${fmtShort(parseDate(date))}` : "Add entry";
@@ -1210,10 +1255,10 @@ dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
     if (freq === "once" && !$("f-start").value) return msg("Pick the date for this one-time entry.", $("f-start"));
     if ($("f-cat").value === "__custom" && !currentCategory()) return msg("Type a category name, or pick one from the list.", $("f-cat-custom"));
     const prev = items.find(i => i.id === editingId);
-    const data = { name, type: formType, amount, freq, category: currentCategory(), icon: formIcon, start: $("f-start").value || "", createdAt: prev?.createdAt || Date.now(), updatedAt: Date.now() };
+    const data = { ...(prev ? strip(prev) : {}), ...(editorExtra || {}), name, type: formType, amount, freq, category: currentCategory(), icon: formIcon, start: $("f-start").value || "", createdAt: prev?.createdAt || Date.now(), updatedAt: Date.now() };
     const id = editingId || ("i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
     const ok = await write("budget", id, data);
-    if (ok) { $("entry-dlg").close(); toast(prev ? `Saved ${name}` : `Added ${name}`); }
+    if (ok) { const cb = editorOnSaved; editorOnSaved = null; $("entry-dlg").close(); toast(prev ? `Saved ${name}` : `Added ${name}`); if (cb) cb(id); }
   });
   on($("f-delete"), "click", () => {
     if (!editingId) return;
@@ -1225,6 +1270,92 @@ dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
     if (pendingDelete === id) { pendingDelete = null; remove("budget", id); return; }
     pendingDelete = id; render();
     setTimeout(() => { if (pendingDelete === id) { pendingDelete = null; render(); } }, 4000);
+  }
+
+  // ---------- Bills found in email ----------
+  const words = (t) => new Set(String(t || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(w => w.length >= 3 && !["the", "and", "your", "bill", "bills", "com", "net", "org", "llc", "inc", "payment", "statement", "account", "online", "mail", "email"].includes(w)));
+  function matchItem(b) {
+    const bw = words([b.biller, b.domain, b.subject].join(" "));
+    const bIcon = autoIcon({ name: b.biller + " " + b.subject, type: "expense" });
+    let best = "", bestScore = 0;
+    for (const it of items) {
+      if (it.type !== "expense") continue;
+      let sc = 0;
+      if ((it.senders || []).includes(b.fromEmail)) sc += 100;
+      for (const w of words(it.name)) if (bw.has(w)) sc += 10;
+      if (bIcon !== "receipt" && autoIcon(it) === bIcon) sc += 5;
+      if (sc > bestScore) { bestScore = sc; best = it.id; }
+    }
+    return bestScore >= 5 ? best : "";
+  }
+  const inboxChoice = {}; // remembers the "Apply to" choice per found bill while the page is open
+  function renderInbox() {
+    const box = $("inbox-box");
+    const pending = mode === "cloud" ? inbox.filter(b => b.status === "new").sort((a, b) => String(a.due || "9").localeCompare(String(b.due || "9"))) : [];
+    box.hidden = !pending.length || !(view === "overview" || view === "calendar");
+    if (box.hidden) return;
+    $("inbox-h").textContent = pending.length === 1 ? "1 new bill found" : `${pending.length} new bills found`;
+    const list = $("inbox-list"); list.replaceChildren();
+    pending.forEach(b => {
+      if (!(b.id in inboxChoice)) inboxChoice[b.id] = matchItem(b);
+      const due = parseDate(b.due);
+      const sel = el("select", { id: "apply-" + b.id, "aria-label": "Apply " + b.biller + " to" });
+      sel.append(el("option", { value: "", text: "Add as a new bill" }));
+      items.filter(i => i.type === "expense").sort((x, z) => x.name.localeCompare(z.name)).forEach(i => sel.append(el("option", { value: i.id, text: "Update " + i.name })));
+      sel.value = inboxChoice[b.id] || "";
+      on(sel, "change", () => { inboxChoice[b.id] = sel.value; });
+      const target = items.find(i => i.id === inboxChoice[b.id]);
+      const thread = /^[A-Za-z0-9]+$/.test(String(b.threadId || "")) ? "https://mail.google.com/mail/u/0/#all/" + b.threadId : null;
+      list.append(el("div", { class: "found" },
+        badge({ name: b.biller + " " + b.subject, type: "expense", icon: target ? iconFor(target) : "" }),
+        el("div", {},
+          el("div", { class: "who", text: b.biller || b.fromEmail || "Unknown sender" }),
+          el("div", { class: "sub", text: [b.subject, b.forwardedBy ? `forwarded by ${b.forwardedBy}` : ""].filter(Boolean).join(" · ") })),
+        el("div", {},
+          el("div", { class: "amt", text: fmt(Number(b.amount) || 0, true) }),
+          el("div", { class: "due", text: due ? `due ${fmtShort(due)}` : "no due date found" })),
+        el("div", { class: "acts" }, sel,
+          on(el("button", { type: "button", class: "btn small", text: "Apply" }), "click", () => applyFound(b, sel.value)),
+          on(el("button", { type: "button", class: "btn small ghost", text: "Dismiss" }), "click", () => { write("inbox", b.id, { ...strip(b), status: "dismissed" }); toast("Dismissed"); }),
+          thread ? el("a", { href: thread, target: "_blank", rel: "noopener", text: "Open email" }) : null)));
+    });
+  }
+  function applyFound(b, targetId) {
+    const done = (itemId) => write("inbox", b.id, { ...strip(b), status: "done", appliedTo: itemId || "" });
+    const it = items.find(i => i.id === targetId);
+    if (!it) {
+      openEditor({ prefill: { type: "expense", name: b.biller, amount: Number(b.amount) || 0, start: b.due || "", hint: b.subject, extra: { senders: b.fromEmail ? [b.fromEmail] : [] } }, onSaved: done });
+      return;
+    }
+    const due = parseDate(b.due);
+    const when = due || (b.receivedAt ? [new Date(b.receivedAt).getFullYear(), new Date(b.receivedAt).getMonth(), 1] : TODAY);
+    const ov = { amount: Number(b.amount) || 0 };
+    if (due && SINGLE[it.freq]) ov.day = due[2];
+    const data = { ...strip(it), amount: Number(b.amount) || 0, overrides: { ...(it.overrides || {}), [monthKey(when[0], when[1])]: ov }, senders: [...new Set([...(it.senders || []), b.fromEmail].filter(Boolean))], updatedAt: Date.now() };
+    if (!parseDate(it.start) && b.due) data.start = b.due;
+    write("budget", it.id, data); done(it.id);
+    toast(`Updated ${it.name}: ${fmt(ov.amount, true)}${due ? " due " + fmtShort(due) : ""}`);
+  }
+  function renderMailSettings() {
+    const box = $("mail-info"); box.replaceChildren();
+    if (mode !== "cloud" || !currentUser) { box.append(el("p", { class: "foot", text: "Sign in to sync first. The finder sends bills to your synced account." })); return; }
+    box.append(el("p", { class: "foot", text: "A small script in your Gmail looks for bill emails every 3 hours and lists them on the Overview for you to approve. Set it up with Part 4 of SETUP.md." }));
+    const code = el("code", { text: currentUser.uid });
+    const copy = on(el("button", { type: "button", class: "btn ghost small", text: "Copy" }), "click", async () => {
+      try { await navigator.clipboard.writeText(currentUser.uid); copy.textContent = "Copied"; } catch (e) { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); copy.textContent = "Selected, press Ctrl+C"; }
+      setTimeout(() => copy.textContent = "Copy", 2500);
+    });
+    box.append(el("div", { class: "field" }, el("span", { class: "flabel", text: "Your account ID (paste into the script)" }), el("div", { class: "idbox" }, code, copy)));
+    const kv = el("dl", { class: "kv" });
+    const add = (k, v) => kv.append(el("dt", { text: k }), el("dd", { text: v }));
+    if (mailMeta && mailMeta.lastRun) {
+      const mins = Math.round((Date.now() - new Date(mailMeta.lastRun).getTime()) / 60000);
+      add("Last check", mins < 2 ? "just now" : mins < 120 ? `${mins} minutes ago` : `${Math.round(mins / 60)} hours ago`);
+      add("Found", `${mailMeta.lastFound || 0} new of ${mailMeta.lastChecked || 0} emails checked`);
+    } else add("Status", "Not set up yet");
+    const waiting = inbox.filter(b => b.status === "new").length;
+    add("Waiting for review", String(waiting));
+    box.append(kv);
   }
 
   // ---------- Day view (dialog) ----------
@@ -1245,8 +1376,8 @@ dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
     const box = $("day-list"); box.replaceChildren();
     if (!list.length) box.append(el("p", { class: "empty", text: "Nothing due on this day." }));
     else {
-      const inT = list.filter(e => e.it.type === "income").reduce((s, e) => s + Number(e.it.amount), 0);
-      const outT = list.filter(e => e.it.type === "expense").reduce((s, e) => s + Number(e.it.amount), 0);
+      const inT = list.filter(e => e.it.type === "income").reduce((s, e) => s + e.amt, 0);
+      const outT = list.filter(e => e.it.type === "expense").reduce((s, e) => s + e.amt, 0);
       box.append(el("div", { class: "day-sum" },
         inT ? el("span", {}, "In ", el("b", { class: "pos", text: fmt(inT, true) })) : null,
         outT ? el("span", {}, "Out ", el("b", { class: "neg", text: fmt(outT, true) })) : null));
@@ -1262,7 +1393,7 @@ dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
       box.append(el("div", { class: "day-item" }, lead, badge(e.it),
         el("div", {}, el("div", { class: "who" + (done ? " paid-done" : ""), text: e.it.name }),
           el("div", { class: "sub", text: [isBill ? (done ? "Paid" : "Bill") : "Income", e.it.category, FREQ_LABEL[e.it.freq]].filter(Boolean).join(" · ") })),
-        el("div", { class: "num " + (isBill ? "neg" : "pos"), text: (isBill ? "−" : "+") + fmt(Number(e.it.amount), true) }),
+        el("div", { class: "num " + (isBill ? "neg" : "pos"), text: (isBill ? "−" : "+") + fmt(e.amt, true) }),
         readOnly ? el("span") : on(el("button", { type: "button", class: "icon-btn", text: "Edit", "aria-label": "Edit " + e.it.name }), "click", () => openEditor({ id: e.it.id }))));
     });
     $("day-add-bill").hidden = $("day-add-income").hidden = readOnly;
@@ -1363,7 +1494,7 @@ dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
     render();
   }
   let unsubs = [];
-  function stopSync() { unsubs.forEach(u => { try { u(); } catch (e) {} }); unsubs = []; }
+  function stopSync() { unsubs.forEach(u => { try { u(); } catch (e) {} }); unsubs = []; inbox = []; mailMeta = null; }
   function startSync(user) {
     stopSync();
     currentUser = user; mode = "cloud";
@@ -1376,6 +1507,8 @@ dialog.sheet::backdrop { background: rgba(8, 16, 13, .5); }
     unsubs.push(store.collection("budget").onSnapshot(opts, (s) => { items = s.docs.map(d => ({ id: d.id, ...d.data() })); setState(s); render(); }, fail));
     unsubs.push(store.collection("goals").onSnapshot(opts, (s) => { goals = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, fail));
     unsubs.push(store.collection("paid").onSnapshot(opts, (s) => { const p = {}; s.docs.forEach(d => p[d.id] = d.data()); paid = p; render(); }, fail));
+    unsubs.push(store.collection("inbox").onSnapshot((s) => { inbox = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {}));
+    unsubs.push(store.collection("meta").doc("mail").onSnapshot((d) => { mailMeta = d.exists ? d.data() : null; if (view === "settings") render(); }, () => {}));
     if (location.hash === "") view = "overview";
     render();
   }

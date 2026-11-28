@@ -1,6 +1,6 @@
 // Offline support: keeps the app's files cached so it opens without a connection.
 // Bump VERSION whenever you upload changed files so devices pick up the new copy.
-const VERSION = "pp-v3";
+const VERSION = "pp-v4";
 const SHELL = [
   "./", "index.html", "config.js", "manifest.webmanifest",
   "icon-192.png", "icon-512.png", "maskable-512.png", "apple-touch-icon.png", "favicon-32.png",

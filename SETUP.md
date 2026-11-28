@@ -2,7 +2,7 @@
 
 Paycheck Planner is an installable web app. Once it's online, you install it from your browser and it opens in its own window with its own icon, like any other app. It works offline. With Firebase connected, your numbers sync between your phone and computer.
 
-Setup takes about 15 minutes, once. Everything here is free.
+Setup takes about 15 minutes, once (plus 5 minutes for the optional email bill finder). Everything here is free.
 
 ---
 
@@ -57,6 +57,45 @@ Open your address and sign in. Then:
 Sign in with the same account everywhere and your entries stay in sync. Changes you make offline sync when you're back online.
 
 ---
+
+---
+
+## Part 4 (optional): Find bills in your email automatically
+
+A small script in your own Gmail checks for bill emails every 3 hours. It reads the company, amount and due date, and lists each bill under **New bills found** on the Overview. You tap **Apply** to update the matching bill (for example, this month's Electric amount) or add it as a new bill. Nothing changes until you approve it.
+
+**Privacy:** the script runs inside your Google account. It never stores passwords, and it sends only the company name, amount, due date and subject line to your own Firebase database.
+
+**How it finds bills:**
+- It searches emails from the last 14 days that use bill wording ("amount due", "payment due", "your bill is ready" and similar), plus every email from people you list as forwarders (your mom).
+- It also checks senders you've already approved, so it gets better as you use it.
+- It unwraps forwarded emails to find the real company, and skips payment receipts, shipping notices and anything without a dollar amount.
+- Each email is checked once. It gets a Gmail label, **Paycheck Planner/Checked**.
+
+### Setup (about 5 minutes)
+
+1. In the planner, open **Settings → Email bill finder** and click **Copy** next to "Your account ID".
+2. Go to **https://script.google.com**, signed in with the **same Google account you used to create the Firebase project**. Click **New project** and rename it `Paycheck Planner bill finder` (top left).
+3. **Add the code.** In GitHub, open `gmail-bill-finder/Code.gs` and click **Copy raw file** (the copy icon above the code). In Apps Script, select everything in `Code.gs`, delete it, and paste.
+4. **Add the permissions file.**
+   - Click **Project Settings** (the gear on the left) and tick **Show "appsscript.json" manifest file in editor**.
+   - Go back to **Editor** (the `< >` icon) and open `appsscript.json`.
+   - Replace its contents with `gmail-bill-finder/appsscript.json` from GitHub.
+5. **Fill in your settings** at the top of `Code.gs`:
+   - `PLANNER_USER_ID: "paste your account ID here",`
+   - `FORWARDERS: ["your.moms.email@gmail.com"],`
+
+   Click **Save** (the disk icon).
+6. **Run it once.** In the toolbar, pick **setup** from the function dropdown and click **Run**.
+   - Google asks for permission. Click **Review permissions**, then choose your account.
+   - You'll see "Google hasn't verified this app". That's normal for a script you wrote yourself. Click **Advanced → Go to Paycheck Planner bill finder (unsafe) → Allow**.
+7. The **Execution log** should say *"All set. Found N bill(s)..."*. Open the planner to review them.
+
+It now runs every 3 hours by itself. **Settings → Email bill finder** shows when it last checked. To turn it off, pick **stop** from the dropdown and click **Run**.
+
+**If your Gmail isn't the account that owns Firebase:** in Firebase, go to **Project settings → Users and permissions → Add member**, add your Gmail address with the **Editor** role, and then do step 2 with your Gmail.
+
+**If the log shows "Couldn't read your planner (403)":** the Google account running the script doesn't have access to the Firebase project. See the note above.
 
 ## Updating the app later
 
